@@ -1,6 +1,6 @@
 {
   "name": "fdunav-plugin-treehole",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": false,
   "type": "module",
   "description": "FduNav 树洞推荐插件。",

@@ -10,6 +10,7 @@ import {TreeholeMonitor} from './TreeholeMonitor'
 import {emptyHistory, readHistory} from './treehole-topics'
 import {emptyPreferences, loadFeedBatch, readPreferences,
     type FeedCursor, type FeedMode, type ForumPreferences} from './treehole-recommendations'
+import {localEmojiFromImage, splitLocalEmojis} from './treehole-emojis'
 import './styles/treehole.css'
 
 function usePages<T extends {id: number}, C>(initial: C, fetchPage: (cursor: C, signal: AbortSignal) => Promise<Result<ForumPage<T, C>>>) {
@@ -88,19 +89,27 @@ function richParts(text: string) {
     const root = document.createElement('div')
     root.innerHTML = text
     const parts: RichPart[] = []
+    const addPlainText = (value: string) => {
+        for (const part of splitLocalEmojis(value)) {
+            if (part.source) parts.push({kind: 'image', src: part.source, alt: '表情'})
+            else if (part.text) parts.push({kind: 'text', value: part.text})
+        }
+    }
     const addText = (value: string) => {
         if (!value) return
         const pattern = /!\[([^\]]*)\]\((\S+?)(?:\s+["'][^)]*?["'])?\)/g
         let cursor = 0
         for (const match of value.matchAll(pattern)) {
             const start = match.index ?? 0
-            if (start > cursor) parts.push({kind: 'text', value: value.slice(cursor, start)})
+            if (start > cursor) addPlainText(value.slice(cursor, start))
             const src = safeImageUrl(match[2])
-            if (src) parts.push({kind: 'image', src, alt: match[1] || '表情包'})
+            const local = localEmojiFromImage(match[1], match[2])
+            if (local) parts.push({kind: 'image', src: local, alt: match[1] || '表情包'})
+            else if (src) parts.push({kind: 'image', src, alt: match[1] || '表情包'})
             else parts.push({kind: 'text', value: match[0]})
             cursor = start + match[0].length
         }
-        if (cursor < value.length) parts.push({kind: 'text', value: value.slice(cursor)})
+        if (cursor < value.length) addPlainText(value.slice(cursor))
     }
     const walk = (node: Node) => {
         if (node.nodeType === Node.TEXT_NODE) { addText(node.textContent ?? ''); return }
@@ -111,7 +120,10 @@ function richParts(text: string) {
                 node.getAttribute('data-original'), node.getAttribute('data-src'), node.getAttribute('data-lazy-src'),
                 node.getAttribute('data-url'), node.getAttribute('src')
             ].map(value => value ? safeImageUrl(value) : null).find(Boolean)
-            if (source) parts.push({kind: 'image', src: source, alt: node.getAttribute('alt') || '表情包'})
+            const alt = node.getAttribute('alt') || node.getAttribute('title') || '表情包'
+            const local = localEmojiFromImage(alt, node.getAttribute('src') || node.getAttribute('data-original') || '')
+            if (local) parts.push({kind: 'image', src: local, alt})
+            else if (source) parts.push({kind: 'image', src: source, alt})
             return
         }
         if (node.tagName === 'BR') { parts.push({kind: 'text', value: '\n'}); return }
@@ -139,10 +151,11 @@ function loadTreeholeImage(source: string) {
 }
 
 function TreeholeImage({source, alt}: {source: string; alt: string}) {
-    const [dataUrl, setDataUrl] = useState(source.startsWith('data:image/') ? source : '')
+    const local = source.startsWith('./treehole-emojis/')
+    const [dataUrl, setDataUrl] = useState(local || source.startsWith('data:image/') ? source : '')
     const [failed, setFailed] = useState(false)
     useEffect(() => {
-        if (dataUrl) return
+        if (local || dataUrl) return
         let active = true
         void loadTreeholeImage(source).then(value => {
             if (active) setDataUrl(value)
@@ -150,7 +163,8 @@ function TreeholeImage({source, alt}: {source: string; alt: string}) {
             if (active) setFailed(true)
         })
         return () => { active = false }
-    }, [dataUrl, source])
+    }, [dataUrl, local, source])
+    if (local) return <img className="hole-inline-image hole-local-emoji" src={source} alt={alt} decoding="async" />
     if (failed) return <span className="hole-image-error" role="status">{alt}加载失败</span>
     if (!dataUrl) return <span className="hole-image-placeholder" role="status" aria-label="正在加载图片"/>
     return <img className="hole-inline-image" src={dataUrl} alt={alt} loading="lazy" decoding="async"

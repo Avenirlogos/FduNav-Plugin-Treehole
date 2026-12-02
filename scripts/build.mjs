@@ -45,3 +45,4 @@ await build({
 await copyFile(join(root, 'plugin.json'), join(root, 'dist/plugin.json'))
 await copyFile(join(root, 'LICENSE'), join(root, 'dist/LICENSE'))
 await cp(join(root, 'resources/treehole-encoder'), join(root, 'dist/treehole-encoder'), {recursive: true})
+await cp(join(root, 'resources/treehole-emojis'), join(root, 'dist/treehole-emojis'), {recursive: true})
