@@ -11,6 +11,7 @@ import {emptyHistory, readHistory} from './treehole-topics'
 import {emptyPreferences, loadFeedBatch, readPreferences,
     type FeedCursor, type FeedMode, type ForumPreferences} from './treehole-recommendations'
 import {localEmojiFromImage, splitLocalEmojis} from './treehole-emojis'
+import {localStickerFromImage, splitLocalStickers} from './treehole-stickers'
 import type {TreeholeResearchAPI} from './treehole-local-score'
 import './styles/treehole.css'
 
@@ -73,7 +74,7 @@ function When({time}: {time: string}) {
     return <time dateTime={time} title={date.toLocaleString('zh-CN')}>{label}</time>
 }
 
-type RichPart = {kind: 'text'; value: string} | {kind: 'image'; src: string; alt: string}
+type RichPart = {kind: 'text'; value: string} | {kind: 'image'; src: string; alt: string; variant: 'emoji' | 'sticker' | 'image'}
 const imageCache = new Map<string, Promise<string>>()
 
 function safeImageUrl(value: string) {
@@ -92,9 +93,15 @@ function richParts(text: string) {
     root.innerHTML = text
     const parts: RichPart[] = []
     const addPlainText = (value: string) => {
-        for (const part of splitLocalEmojis(value)) {
-            if (part.source) parts.push({kind: 'image', src: part.source, alt: '表情'})
-            else if (part.text) parts.push({kind: 'text', value: part.text})
+        for (const token of splitLocalStickers(value)) {
+            if (token.source) {
+                parts.push({kind: 'image', src: token.source, alt: token.alt || '表情包', variant: 'sticker'})
+            } else if (token.text) {
+                for (const part of splitLocalEmojis(token.text)) {
+                    if (part.source) parts.push({kind: 'image', src: part.source, alt: '表情', variant: 'emoji'})
+                    else if (part.text) parts.push({kind: 'text', value: part.text})
+                }
+            }
         }
     }
     const addText = (value: string) => {
@@ -104,11 +111,16 @@ function richParts(text: string) {
         for (const match of value.matchAll(pattern)) {
             const start = match.index ?? 0
             if (start > cursor) addPlainText(value.slice(cursor, start))
-            const src = safeImageUrl(match[2])
-            const local = localEmojiFromImage(match[1], match[2])
-            if (local) parts.push({kind: 'image', src: local, alt: match[1] || '表情包'})
-            else if (src) parts.push({kind: 'image', src, alt: match[1] || '表情包'})
-            else parts.push({kind: 'text', value: match[0]})
+            const sticker = localStickerFromImage(match[1], match[2])
+            if (sticker) {
+                parts.push({kind: 'image', src: sticker.source, alt: match[1] || sticker.id, variant: 'sticker'})
+            } else {
+                const local = localEmojiFromImage(match[1], match[2])
+                const src = safeImageUrl(match[2])
+                if (local) parts.push({kind: 'image', src: local, alt: match[1] || '表情', variant: 'emoji'})
+                else if (src) parts.push({kind: 'image', src, alt: match[1] || '图片', variant: 'image'})
+                else parts.push({kind: 'text', value: match[0]})
+            }
             cursor = start + match[0].length
         }
         if (cursor < value.length) addPlainText(value.slice(cursor))
@@ -118,14 +130,23 @@ function richParts(text: string) {
         if (!(node instanceof HTMLElement)) return
         if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return
         if (node.tagName === 'IMG') {
-            const source = [
+            const rawSources = [
                 node.getAttribute('data-original'), node.getAttribute('data-src'), node.getAttribute('data-lazy-src'),
                 node.getAttribute('data-url'), node.getAttribute('src')
-            ].map(value => value ? safeImageUrl(value) : null).find(Boolean)
+            ].filter((value): value is string => Boolean(value))
             const alt = node.getAttribute('alt') || node.getAttribute('title') || '表情包'
-            const local = localEmojiFromImage(alt, node.getAttribute('src') || node.getAttribute('data-original') || '')
-            if (local) parts.push({kind: 'image', src: local, alt})
-            else if (source) parts.push({kind: 'image', src: source, alt})
+            const sticker = localStickerFromImage(alt, ...rawSources)
+            if (sticker) {
+                parts.push({kind: 'image', src: sticker.source, alt: alt || sticker.id, variant: 'sticker'})
+                return
+            }
+            const local = rawSources.map(raw => localEmojiFromImage(alt, raw)).find(Boolean) ?? localEmojiFromImage(alt, '')
+            if (local) {
+                parts.push({kind: 'image', src: local, alt, variant: 'emoji'})
+                return
+            }
+            const source = rawSources.map(safeImageUrl).find(Boolean)
+            if (source) parts.push({kind: 'image', src: source, alt, variant: 'image'})
             return
         }
         if (node.tagName === 'BR') { parts.push({kind: 'text', value: '\n'}); return }
@@ -152,12 +173,12 @@ function loadTreeholeImage(source: string) {
     return loading
 }
 
-function TreeholeImage({source, alt}: {source: string; alt: string}) {
-    const local = source.startsWith('./treehole-emojis/')
-    const [dataUrl, setDataUrl] = useState(local || source.startsWith('data:image/') ? source : '')
+function TreeholeImage({source, alt, variant}: {source: string; alt: string; variant: 'emoji' | 'sticker' | 'image'}) {
+    const isLocal = variant === 'emoji' || variant === 'sticker'
+    const [dataUrl, setDataUrl] = useState(isLocal || source.startsWith('data:image/') ? source : '')
     const [failed, setFailed] = useState(false)
     useEffect(() => {
-        if (local || dataUrl) return
+        if (isLocal || dataUrl) return
         let active = true
         void loadTreeholeImage(source).then(value => {
             if (active) setDataUrl(value)
@@ -165,8 +186,9 @@ function TreeholeImage({source, alt}: {source: string; alt: string}) {
             if (active) setFailed(true)
         })
         return () => { active = false }
-    }, [dataUrl, local, source])
-    if (local) return <img className="hole-inline-image hole-local-emoji" src={source} alt={alt} decoding="async" />
+    }, [dataUrl, isLocal, source])
+    if (variant === 'emoji') return <img className="hole-inline-image hole-local-emoji" src={source} alt={alt} decoding="async" />
+    if (variant === 'sticker') return <img className="hole-inline-image hole-local-sticker" src={source} alt={alt} decoding="async" />
     if (failed) return <span className="hole-image-error" role="status">{alt}加载失败</span>
     if (!dataUrl) return <span className="hole-image-placeholder" role="status" aria-label="正在加载图片"/>
     return <img className="hole-inline-image" src={dataUrl} alt={alt} loading="lazy" decoding="async"
@@ -176,7 +198,7 @@ function TreeholeImage({source, alt}: {source: string; alt: string}) {
 function RichText({text}: {text: string}) {
     const parts = useMemo(() => richParts(text), [text])
     return <span className="hole-rich-text">{parts.map((part, index) => part.kind === 'image'
-        ? <TreeholeImage key={index + ':' + part.src} source={part.src} alt={part.alt}/>
+        ? <TreeholeImage key={index + ':' + part.src} source={part.src} alt={part.alt} variant={part.variant}/>
         : <span key={index}>{part.value}</span>)}</span>
 }
 
