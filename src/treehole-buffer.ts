@@ -1,6 +1,7 @@
 import type {ResearchAPI} from '@host/shared/research'
 import type {ForumPost} from '@host/shared/treehole'
-import {inTreeholeSection, isCustomSection, normalizeSectionName, type SectionChoice} from '@host/shared/treehole-sections'
+import {inTreeholeSection, isCustomSection, normalizeSectionName, type SectionChoice} from './shared/treehole-sections'
+import {scoreCandidatesLocally, type TreeholeResearchAPI} from './treehole-local-score'
 import {emptyHistory, type ClickHistory, recordClick} from './treehole-topics'
 import {baseScore, deletedPost, excludedPost, loadFeedBatch, type ForumPreferences, type FeedCursor, type FeedMode, type FeedDelivery} from './treehole-recommendations'
 
@@ -135,9 +136,11 @@ export class TreeholeBuffer {
                 this.publish({status: 'scoring', candidates: candidates.length, inference: null})
                 const start = performance.now()
                 try {
-                    const api = this.api()
-                    if (typeof api.scorePosts !== 'function') throw new Error('当前桌面窗口未加载评分接口，请从托盘退出 FduNav 后重新启动。')
-                    const result = await api.scorePosts(candidates, profile.tags.map(t => t.trim().toLowerCase()))
+                    const api = this.api() as TreeholeResearchAPI
+                    const normalizedInterests = profile.tags.map(t => t.trim().toLowerCase())
+                    const result = typeof api.scorePosts === 'function'
+                        ? await api.scorePosts(candidates, normalizedInterests)
+                        : {ok: true as const, data: scoreCandidatesLocally(candidates, normalizedInterests)}
                     if (revision !== this.revision) continue
                     if (!result.ok) { this.publish({status: 'error', error: result.error}); continue }
                     const {scores, bodyRuns, cachedBodies, uniqueBodies} = result.data
@@ -164,7 +167,10 @@ export class TreeholeBuffer {
             else if (row.body || row.tags.length) remaining.push(row)
         }
         if (remaining.length) {
-            const result = await this.api().scorePosts(remaining, [name])
+            const api = this.api() as TreeholeResearchAPI
+            const result = typeof api.scorePosts === 'function'
+                ? await api.scorePosts(remaining, [name])
+                : {ok: true as const, data: scoreCandidatesLocally(remaining, [name])}
             if (!result.ok) throw new Error(result.error)
             // Existing BGE bonus is 0.55 * clamp((cosine - 0.40) / 0.40). Admit cosine >= 0.55.
             for (const [id, score] of result.data.scores) if (score >= 0.20625) matches.add(id)

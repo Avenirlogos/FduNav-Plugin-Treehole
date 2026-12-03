@@ -1,6 +1,6 @@
 import {storage as localStorage} from './shared/storage'
 import {useEffect, useRef, useState} from 'react'
-import {treeholeSections, isCustomSection, normalizeSectionName, type SectionChoice, type TreeholeSection} from '@host/shared/treehole-sections'
+import {treeholeSections, isCustomSection, normalizeSectionName, type SectionChoice, type TreeholeSection} from './shared/treehole-sections'
 import {Icon} from '@host/renderer/src/Icon'
 
 const builtins = Object.keys(treeholeSections) as TreeholeSection[]
