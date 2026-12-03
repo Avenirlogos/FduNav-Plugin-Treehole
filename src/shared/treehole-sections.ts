@@ -1,4 +1,4 @@
-import type {ForumPost} from '@host/shared/treehole'
+import type {ForumPost} from './treehole'
 
 // Match the opening post and author-supplied tags. Replies may discuss another subject.
 export const treeholeSections = {

@@ -4,9 +4,8 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "baseUrl": ".",
     "paths": {
-      "@host/*": ["../FduNav-Desktop/src/*", "../FduNav-Desktop-main/src/*"]
+      "@host/*": ["../FduNav-Desktop/src/*", "../FduNav-Desktop-main/src/*", "../FduNav-Desktop-upstream/src/*"]
     },
     "jsx": "react-jsx",
     "strict": true,

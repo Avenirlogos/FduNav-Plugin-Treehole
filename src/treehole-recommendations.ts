@@ -1,4 +1,4 @@
-import type {ForumPage, ForumPost} from '@host/shared/treehole'
+import type {ForumPage, ForumPost} from './shared/treehole'
 import type {Result} from '@host/shared/accounts'
 import {clickBonus, postTopics, type ClickHistory} from './treehole-topics.ts'
 

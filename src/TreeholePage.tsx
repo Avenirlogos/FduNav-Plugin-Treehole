@@ -1,8 +1,8 @@
 import {storage as localStorage} from './shared/storage'
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import type {Result} from '@host/shared/accounts'
-import type {ForumFloor, ForumPage, ForumPost} from '@host/shared/treehole'
-import type {SectionChoice} from '@host/shared/treehole-sections'
+import type {ForumFloor, ForumPage, ForumPost} from './shared/treehole'
+import type {SectionChoice} from './shared/treehole-sections'
 import {TreeholeSections} from './TreeholeSections'
 import {Icon} from '@host/renderer/src/Icon'
 import {TreeholeBuffer} from './treehole-buffer'
@@ -11,6 +11,7 @@ import {emptyHistory, readHistory} from './treehole-topics'
 import {emptyPreferences, loadFeedBatch, readPreferences,
     type FeedCursor, type FeedMode, type ForumPreferences} from './treehole-recommendations'
 import {localEmojiFromImage, splitLocalEmojis} from './treehole-emojis'
+import type {TreeholeResearchAPI} from './treehole-local-score'
 import './styles/treehole.css'
 
 function usePages<T extends {id: number}, C>(initial: C, fetchPage: (cursor: C, signal: AbortSignal) => Promise<Result<ForumPage<T, C>>>) {
@@ -57,9 +58,10 @@ function usePages<T extends {id: number}, C>(initial: C, fetchPage: (cursor: C, 
         more: () => next !== null && load(next, true), retry: () => load(failed.current.cursor, failed.current.append)}
 }
 
-function api() {
-    if (!window.research?.posts || !window.research.searchCandidates) throw new Error('树洞服务未就绪，请重新启动 FduNav。')
-    return window.research
+function api(): TreeholeResearchAPI {
+    const research = window.research as TreeholeResearchAPI | undefined
+    if (!research?.posts || !research.searchCandidates) throw new Error('树洞服务未就绪，请重新启动 FduNav。')
+    return research
 }
 
 function When({time}: {time: string}) {

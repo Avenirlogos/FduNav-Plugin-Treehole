@@ -1,42 +1,21 @@
-import type {Result} from '@host/shared/accounts'
 import {startPlugin} from './shared/start'
 import {TreeholePage} from './TreeholePage'
+import {createTreeholeClient} from './treehole-client'
 import {
     relatedTagsLocally,
     scoreCandidatesLocally,
-    type ForumSemanticResult,
     type TreeholeResearchAPI
 } from './treehole-local-score'
 
-let hostScoringAvailable = true
-
 void startPlugin((client,username) => {
-    const dynamicCall = client.call as unknown as <T>(operation: string, ...args: unknown[]) => Promise<Result<T>>
+    const treehole = createTreeholeClient(client)
     const researchApi: TreeholeResearchAPI = {
-        scorePosts: async (posts, interests) => {
-            if (hostScoringAvailable) {
-                try {
-                    return await dynamicCall<ForumSemanticResult>('research.scorePosts', posts, interests)
-                } catch {
-                    hostScoringAvailable = false
-                }
-            }
-            return {ok: true, data: scoreCandidatesLocally(posts, interests)}
-        },
-        relatedTags: async (tags, interests) => {
-            if (hostScoringAvailable) {
-                try {
-                    return await dynamicCall<[string, number][]>('research.relatedTags', tags, interests)
-                } catch {
-                    hostScoringAvailable = false
-                }
-            }
-            return {ok: true, data: relatedTagsLocally(tags, interests)}
-        },
-        posts: before => client.call('research.posts',before),
-        searchCandidates: (query,accurate,offset,endTime) => client.call('research.searchCandidates',query,accurate,offset,endTime),
-        image: url => client.call('research.image',url),
-        floors: (id,offset) => client.call('research.floors',id,offset),
+        scorePosts: async (posts, interests) => ({ok: true, data: scoreCandidatesLocally(posts, interests)}),
+        relatedTags: async (tags, interests) => ({ok: true, data: relatedTagsLocally(tags, interests)}),
+        posts: treehole.posts,
+        searchCandidates: treehole.searchCandidates,
+        image: treehole.image,
+        floors: treehole.floors,
         get: () => client.call('research.get'),
         save: input => client.call('research.save',input),
         login: input => client.call('research.login',input),

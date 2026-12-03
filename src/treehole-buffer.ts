@@ -1,5 +1,4 @@
-import type {ResearchAPI} from '@host/shared/research'
-import type {ForumPost} from '@host/shared/treehole'
+import type {ForumPost} from './shared/treehole'
 import {inTreeholeSection, isCustomSection, normalizeSectionName, type SectionChoice} from './shared/treehole-sections'
 import {scoreCandidatesLocally, type TreeholeResearchAPI} from './treehole-local-score'
 import {emptyHistory, type ClickHistory, recordClick} from './treehole-topics'
@@ -22,9 +21,9 @@ function candidate(post: ForumPost) {
 }
 
 export class TreeholeBuffer {
-    constructor(private api: () => ResearchAPI, readonly history: ClickHistory = emptyHistory(),
+    constructor(private api: () => TreeholeResearchAPI, readonly history: ClickHistory = emptyHistory(),
                 readonly section?: SectionChoice, private source?: TreeholeBuffer) {}
-    private pages = new Map<string | null, ReturnType<ResearchAPI['posts']>>()
+    private pages = new Map<string | null, ReturnType<TreeholeResearchAPI['posts']>>()
     private settled = new Set<string | null>()
     private profile: ForumPreferences = {tags: [], excluded: []}
     private pool: ForumPost[] = []
@@ -95,7 +94,7 @@ export class TreeholeBuffer {
 
     ready(before: string) { return this.settled.has(before) }
     async preview(cursor: FeedCursor, profile: ForumPreferences, seen: ReadonlySet<number>, signal: AbortSignal) {
-        const cachedPage = (before: string | null): ReturnType<ResearchAPI['posts']> =>
+        const cachedPage = (before: string | null): ReturnType<TreeholeResearchAPI['posts']> =>
             (this.settled.has(before) && this.pages.get(before)) || Promise.resolve({ok: true, data: {items: [], next: null}})
         const result = await loadFeedBatch(cursor, 'recommended', () => profile, cachedPage, signal, seen,
             {bonuses: this.bonuses, history: this.history, section: this.section, recalled: this.recalled, ready: before => this.ready(before)})
@@ -178,7 +177,7 @@ export class TreeholeBuffer {
         return posts.filter(post => matches.has(post.id))
     }
 
-    read = (before: string | null): ReturnType<ResearchAPI['posts']> => {
+    read = (before: string | null): ReturnType<TreeholeResearchAPI['posts']> => {
         const cached = this.pages.get(before)
         if (cached) return cached
         const page = this.source ? this.source.read(before) : this.api().posts(before)
