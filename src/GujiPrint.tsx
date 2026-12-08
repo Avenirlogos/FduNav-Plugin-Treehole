@@ -37,24 +37,78 @@ export function GujiProse({text}: {text: string}) {
     }), [text])
 }
 
+interface SealGlyph {
+    char: string
+    x: number
+    y: number
+    size: number
+    sx?: number
+    sy?: number
+}
+
+function layoutSealGlyphs(chars: string[]): SealGlyph[] {
+    if (chars.length === 1) {
+        return [{char: chars[0], x: 22, y: 22.5, size: 24}]
+    }
+    if (chars.length === 2) {
+        return [
+            {char: chars[0], x: 29.2, y: 22.3, size: 15.6, sx: 0.92, sy: 1.14},
+            {char: chars[1], x: 14.8, y: 22.3, size: 15.6, sx: 0.92, sy: 1.14},
+        ]
+    }
+    if (chars.length === 3) {
+        return [
+            {char: chars[0], x: 29.2, y: 15.2, size: 12.6, sx: 0.94, sy: 1.06},
+            {char: chars[1], x: 29.2, y: 29.3, size: 12.6, sx: 0.94, sy: 1.06},
+            {char: chars[2], x: 14.8, y: 22.3, size: 15.6, sx: 0.9, sy: 1.14},
+        ]
+    }
+    const rows = Math.ceil(chars.length / Math.max(1, Math.floor(Math.sqrt(chars.length))))
+    const cols = Math.ceil(chars.length / rows)
+    const span = 29
+    const cellW = span / cols
+    const cellH = span / rows
+    const size = Math.min(cellW, cellH) * 0.92
+    return chars.map((char, index) => {
+        const col = cols - 1 - Math.floor(index / rows)
+        const row = index % rows
+        return {
+            char,
+            x: 7.5 + (col + 0.5) * cellW,
+            y: 7.5 + (row + 0.5) * cellH,
+            size,
+        }
+    })
+}
+
+const stoneRimPath = 'M3.6 3.2 14.5 2.7 15.8 3.5 17 2.8 29.5 2.7 31 3.4 32.4 2.8 40.5 3.4 41.2 12.2 40.4 13.6 41.3 15 41.2 28.5 40.5 29.8 41.2 31.2 40.6 40.7 28 41.2 26.8 40.4 25.4 41.2 12.5 41.1 11.2 40.5 9.8 41.2 3.3 40.6 2.8 27.5 3.6 26.2 2.8 24.8 2.9 12.8 3.5 11.5 2.9 10.2Z'
+
 export function GujiSeal({label, owner = false}: {label: string; owner?: boolean}) {
     const latin = /^[\x20-\x7e]+$/.test(label)
     const chars = Array.from(label)
     const n = Math.ceil(Math.sqrt(chars.length))
-    const lines = Array.from({length: Math.ceil(chars.length / n)}, (_, i) => chars.slice(i*n, (i+1)*n).join(''))
+    const lines = Array.from({length: Math.ceil(chars.length / n)}, (_, i) => chars.slice(i * n, (i + 1) * n).join(''))
+    const glyphs = latin ? [] : layoutSealGlyphs(chars)
+    const angle = owner ? 1.15 : -1.25
     return <span className={owner ? 'hole-owner-seal' : 'hole-name-seal'} title={label} aria-label={label}>
-        <svg viewBox="0 0 40 40" aria-hidden="true">
-            <path className="hole-seal-rim" d="M2 2.5 15 2 16 3 17 2 37.5 2.5 38 17 37 18 38 19 37.5 37.5 26 38 25 37 24 38 2.5 37.5 2 25 3 24 2 22Z"/>
-            {latin ? lines.map((line, i) => <text key={i} x="20" y={6 + (i + .78) * 28 / lines.length}
-                fontSize={Math.min(14, 29 / lines.length)} textLength={Math.min(28, line.length * 8)} lengthAdjust="spacingAndGlyphs">{line}</text>)
-                : chars.map((char, i) => {
-                    const rows = Math.ceil(chars.length / Math.max(1, Math.floor(Math.sqrt(chars.length))))
-                    const cols = Math.ceil(chars.length / rows)
-                    return <svg key={i} x={4 + (cols - 1 - Math.floor(i/rows))*32/cols} y={4 + (i%rows)*32/rows}
-                        width={32/cols} height={32/rows} viewBox="0 0 100 100" preserveAspectRatio="none">
-                        <text x="50" y="85" fontSize="97">{char}</text>
-                    </svg>
-                })}
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+            <g transform={`rotate(${angle} 22 22)`}>
+                <path className="hole-seal-rim" d={stoneRimPath}/>
+                {!owner && <rect className="hole-seal-inner" x="5.4" y="5.4" width="33.2" height="33.2" rx="1"/>}
+                {latin ? lines.map((line, i) => <text key={i} className="hole-seal-glyph" x="22" y={8.5 + (i + 0.5) * 27 / lines.length}
+                    dominantBaseline="central" fontSize={Math.min(13.5, 25 / Math.max(lines.length, line.length * 0.52))}>{line}</text>)
+                    : glyphs.map((glyph, i) => {
+                        const scaleTransform = glyph.sx && glyph.sy
+                            ? `translate(${glyph.x} ${glyph.y}) scale(${glyph.sx} ${glyph.sy}) translate(${-glyph.x} ${-glyph.y})`
+                            : undefined
+                        return <text key={i} className="hole-seal-glyph" x={glyph.x} y={glyph.y}
+                            dominantBaseline="central" fontSize={glyph.size} transform={scaleTransform}>{glyph.char}</text>
+                    })}
+                <circle className="hole-seal-speck" cx="9.2" cy="7.1" r="0.65"/>
+                <circle className="hole-seal-speck" cx="36.4" cy="11.8" r="0.55"/>
+                <circle className="hole-seal-speck" cx="12.4" cy="36.8" r="0.7"/>
+                <circle className="hole-seal-speck" cx="34.2" cy="35.6" r="0.55"/>
+            </g>
         </svg>
     </span>
 }

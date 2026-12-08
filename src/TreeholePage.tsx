@@ -14,7 +14,7 @@ import {localEmojiFromImage, splitLocalEmojis} from './treehole-emojis'
 import {localStickerFromImage, splitLocalStickers} from './treehole-stickers'
 import type {TreeholeResearchAPI} from './treehole-local-score'
 import {emptyFilters, postMatchesFilters, readFilters, type TreeholeFilters} from './treehole-filters'
-import {TreeholeThemeContext, assignBroadsheetTiers, broadsheetFontSize, treeholeThemes, readTheme, themeStorageKey, type BroadsheetTier, type TreeholeThemeId, useTreeholeTheme} from './treehole-themes'
+import {TreeholeThemeContext, assignBroadsheetTiers, broadsheetFontSize, gujiPaperStorageKey, gujiPapers, readGujiPaper, treeholeThemes, readTheme, themeStorageKey, type BroadsheetTier, type GujiPaperId, type TreeholeThemeId, useTreeholeTheme} from './treehole-themes'
 import {gujiFloorLabel, toGujiText} from './treehole-s2t'
 import {gujiTime} from './treehole-time'
 import {gujiFace, GujiProse, GujiSeal} from './GujiPrint'
@@ -755,6 +755,7 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
     const [showSettings, setShowSettings] = useState(false)
     const [showThemePicker, setShowThemePicker] = useState(false)
     const [theme, setThemeState] = useState<TreeholeThemeId>(() => readTheme(localStorage.getItem(themeStorageKey(username))))
+    const [gujiPaper, setGujiPaperState] = useState<GujiPaperId>(() => readGujiPaper(localStorage.getItem(gujiPaperStorageKey(username))))
     const [broadsheetCols, setBroadsheetCols] = useState<'multi' | 'single'>('multi')
     const [zoom, setZoom] = useState(1)
     const [zoomNotice, setZoomNotice] = useState<number | null>(null)
@@ -916,6 +917,13 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
         try { localStorage.setItem(themeStorageKey(username), next); setStorageError(false) }
         catch { setStorageError(true) }
     }, [username])
+    const cycleGujiPaper = useCallback(() => {
+        const index = gujiPapers.findIndex(paper => paper.id === gujiPaper)
+        const next = gujiPapers[(index + 1) % gujiPapers.length].id
+        setGujiPaperState(next)
+        try { localStorage.setItem(gujiPaperStorageKey(username), next); setStorageError(false) }
+        catch { setStorageError(true) }
+    }, [gujiPaper, username])
     function save(next: ForumPreferences) {
         currentProfile.current = next
         setProfile(next)
@@ -1019,7 +1027,8 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
     const terminal = theme === 'terminal'
     const feedTiers = useMemo(() => assignBroadsheetTiers(feed.items), [feed.items])
     const renderedFeedItems = feed.items.map(post => <PostCard key={post.id} post={post} selectedTags={profile.tags} onTagClick={openTag} onOpenPost={openPost} garyArmy={filters.garyArmy} newsTier={feedTiers.get(post.id)}/>)
-    return <TreeholeThemeContext.Provider value={{theme, formatText}}><ImageViewerContext.Provider value={openLightbox}><div className="treehole" lang={theme === 'guji' ? 'zh-HK' : undefined} data-hole-theme={theme} data-broadsheet-cols={theme === 'broadsheet' ? broadsheetCols : undefined} style={{'--hole-text-scale': zoom, '--hole-tag-scale': zoom, '--guji-face': theme === 'guji' ? gujiFace : undefined} as React.CSSProperties}>
+    const gujiPaperMeta = gujiPapers.find(paper => paper.id === gujiPaper) ?? gujiPapers[0]
+    return <TreeholeThemeContext.Provider value={{theme, formatText}}><ImageViewerContext.Provider value={openLightbox}><div className="treehole" lang={theme === 'guji' ? 'zh-HK' : undefined} data-hole-theme={theme} data-guji-paper={theme === 'guji' ? gujiPaper : undefined} data-broadsheet-cols={theme === 'broadsheet' ? broadsheetCols : undefined} style={{'--hole-text-scale': zoom, '--hole-tag-scale': zoom, '--guji-face': theme === 'guji' ? gujiFace : undefined} as React.CSSProperties}>
         <section className="hole-pane" hidden={!!selected || !!tagQuery || !!searchQuery} aria-label={formatText('树洞列表')}>
             <header className="hole-head hole-feed-head" data-edition={new Date().toISOString().slice(0, 10).replaceAll('-', '.')}><div className="hole-brand"><h1>{terminal ? `${username || 'fduer'}@fduhole:~$ treehole` : formatText('树洞')}</h1><div className="hole-search-form" role="search"><button type="button" className="hole-search-submit" aria-label={formatText('搜索')} title={formatText('搜索')} onClick={submitSearch}><Icon name="search"/></button><input ref={searchInput} value={searchText} onChange={event => setSearchText(event.target.value)} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); submitSearch() } }} placeholder={formatText(terminal ? 'pattern | #id | ##floor' : '搜索关键词')} aria-label={formatText('搜索树洞')}/></div></div>
                 <div className="hole-modes" role="group" aria-label={formatText('帖子排序')}>
@@ -1027,6 +1036,7 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
                     <button type="button" title={formatText('最新帖')} aria-pressed={mode === 'latest-posts'} onClick={() => setMode('latest-posts')}>{terminal ? '--new' : formatText('最新帖')}</button>
                     <button type="button" title={formatText('最新回复')} aria-pressed={mode === 'latest-replies'} onClick={() => setMode('latest-replies')}>{terminal ? '--reply' : formatText('最新回复')}</button>
                 </div>
+                {theme === 'guji' && <button type="button" className="hole-guji-paper-toggle" title="切換紙張色調" aria-label={'切換紙張色調，目前：' + gujiPaperMeta.label} onClick={cycleGujiPaper}>{gujiPaperMeta.label}</button>}
                 {theme === 'broadsheet' && <button type="button" className="hole-column-toggle" aria-pressed={broadsheetCols === 'single'} onClick={() => setBroadsheetCols(value => value === 'multi' ? 'single' : 'multi')}>{formatText(broadsheetCols === 'multi' ? '多栏' : '单栏')}</button>}
                 <div className="hole-theme-control"><button type="button" className="icon-button" title={formatText('主题皮肤')} aria-label={formatText('切换主题')} aria-expanded={showThemePicker} onClick={() => setShowThemePicker(value => !value)}>{terminal ? '[:theme]' : <Icon name="sparkles"/>}</button>{showThemePicker && <ThemePicker theme={theme} setTheme={setTheme} close={() => setShowThemePicker(false)}/>}</div>
                 <button type="button" className="icon-button hole-settings-button" title={formatText('树洞设置')} aria-label={formatText('树洞设置')} aria-pressed={showSettings} onClick={() => setShowSettings(value => !value)}>{terminal ? '[:conf]' : <Icon name="settings"/>}</button>
@@ -1061,8 +1071,9 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
                         setCliCmd(cliHistory.current[historyIndex.current] ?? '')
                     }
                 }} placeholder="theme <id> | sort <rec|new|reply> | /kw | #id | help" aria-label="终端命令行"/></div>
-                : <><strong className="hole-cli-mode">{selected ? 'PAGER' : 'NORMAL'}</strong><code className="hole-cli-path">{cliPath}</code>
+                : <><strong className="hole-cli-mode" data-mode={selected ? 'pager' : 'normal'}>{selected ? 'PAGER' : 'NORMAL'}</strong><code className="hole-cli-path">{cliPath}</code>
                     <output>{cliFeedback || (searchQuery ? 'grep: ' + searchQuery : !selected && !tagQuery ? feed.items.length + ' records' : '')}</output>
+                    <span className="hole-cli-keys" aria-hidden="true">j/k · / · : · q · r</span>
                     <button type="button" aria-label="打开终端命令行" className="hole-cli-cmd-trigger" onClick={() => { setCliPromptOpen(true); setCliCmd(''); requestAnimationFrame(() => cliInput.current?.focus()) }}>:</button></>}
         </footer>}
         {zoomNotice !== null && <div className="hole-zoom-notice" role="status">{formatText(Math.round(zoomNotice * 100) + '%')}</div>}

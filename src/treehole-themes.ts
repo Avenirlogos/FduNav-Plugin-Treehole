@@ -3,6 +3,21 @@ import type {ReactNode} from 'react'
 
 export type TreeholeThemeId = 'default' | 'guji' | 'broadsheet' | 'terminal'
 export type BroadsheetTier = 'lead' | 'feature' | 'standard' | 'brief'
+export type GujiPaperId = 'xuan' | 'candle' | 'qing'
+
+export const gujiPapers: ReadonlyArray<{id: GujiPaperId; label: string}> = [
+    {id: 'xuan', label: '竹宣'},
+    {id: 'candle', label: '燭影'},
+    {id: 'qing', label: '竹箋'},
+]
+
+const gujiPaperIds = new Set<GujiPaperId>(gujiPapers.map(paper => paper.id))
+
+export function readGujiPaper(raw: string | null): GujiPaperId {
+    return raw && gujiPaperIds.has(raw as GujiPaperId) ? raw as GujiPaperId : 'xuan'
+}
+
+export const gujiPaperStorageKey = (username: string) => 'fdunav:treehole:guji-paper:v1:' + username
 
 export interface TreeholeThemeMeta {
     id: TreeholeThemeId
