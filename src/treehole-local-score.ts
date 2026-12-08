@@ -18,6 +18,7 @@ export interface ForumSemanticResult {
 export interface TreeholeResearchAPI extends ResearchAPI {
     posts(before: string | null): Promise<Result<ForumPage<ForumPost, string>>>
     searchCandidates(query: string, accurate: boolean, offset: number, endTime: number | null): Promise<Result<ForumPage<ForumPost, number>>>
+    fillSearchCounts(posts: ForumPost[], signal: AbortSignal): Promise<ForumPost[]>
     image(url: string): Promise<Result<string>>
     floors(id: number, offset: number): Promise<Result<ForumPage<ForumFloor, number>>>
     scorePosts?(posts: ForumCandidate[], interests: string[]): Promise<Result<ForumSemanticResult>>

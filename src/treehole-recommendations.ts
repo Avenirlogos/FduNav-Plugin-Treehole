@@ -38,8 +38,8 @@ export function excludedPost(post: ForumPost, excluded: string[]) {
 
 export function baseScore(post: ForumPost, now: number) {
     const hours = Math.max(0, (now - Date.parse(post.created)) / 3_600_000)
-    const views = Math.min(1, Math.log1p(post.views) / Math.log(1501))
-    const replies = Math.min(1, Math.log1p(post.replies) / Math.log(81))
+    const views = Math.min(1, Math.log1p(post.views ?? 0) / Math.log(1501))
+    const replies = Math.min(1, Math.log1p(post.replies ?? 0) / Math.log(81))
     const lastReply = post.last && post.last.id !== post.first?.id ? Date.parse(post.last.created) : NaN
     const discussion = Number.isFinite(lastReply) ? 0.7 / (1 + Math.max(0, now - lastReply) / 86_400_000) : 0
     return 3 * views + 3.5 * replies + 1.6 / (1 + hours / 24) + discussion
@@ -73,7 +73,7 @@ export function rankPosts(posts: ForumPost[], profile: ForumPreferences, now = D
 }
 
 export interface FeedCursor { before: string | null; pending: ForumPost[]; skippedPages?: number }
-export type FeedMode = 'recommended' | 'latest'
+export type FeedMode = 'recommended' | 'latest-posts' | 'latest-replies'
 
 export interface TagSample { total: number; untagged: number; counts: Map<string, number> }
 
@@ -131,7 +131,11 @@ export async function loadFeedBatch(cursor: FeedCursor | null, mode: FeedMode, p
     const sort = () => {
         promoted.clear()
         const posts = [...pool.values()]
-        return recommended ? rankPosts(posts, preferences(), Date.now(), options?.bonuses, promoted, options?.history) : posts
+        if (recommended) return rankPosts(posts, preferences(), Date.now(), options?.bonuses, promoted, options?.history)
+        if (mode === 'latest-replies') {
+            return posts.sort((a, b) => Date.parse(b.last?.created ?? b.created) - Date.parse(a.last?.created ?? a.created) || b.id - a.id)
+        }
+        return posts.sort((a, b) => Date.parse(b.created) - Date.parse(a.created) || b.id - a.id)
     }
     let ranked = sort()
     if (canRead && (!ranked.length || (before !== null && options?.ready(before) && ranked.length < limit))) {
@@ -146,6 +150,8 @@ export async function loadFeedBatch(cursor: FeedCursor | null, mode: FeedMode, p
                 break
             }
             for (const post of result.data.items) {
+                const hasReply = post.last && post.last.id !== post.first?.id
+                if (mode === 'latest-replies' && !hasReply) continue
                 if (!(recommended && seen.has(post.id)) && !deletedPost(post)) pool.set(post.id, post)
             }
             pagesRead++

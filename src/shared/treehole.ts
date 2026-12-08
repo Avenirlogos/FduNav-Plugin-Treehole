@@ -11,8 +11,8 @@ export interface ForumPost {
     id: number
     created: string
     tags: string[]
-    views: number
-    replies: number
+    views: number | null
+    replies: number | null
     first: ForumFloor | null
     last: ForumFloor | null
 }

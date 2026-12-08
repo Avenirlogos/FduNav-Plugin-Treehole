@@ -1,9 +1,7 @@
 import type {PluginClient} from '@host/plugin-sdk'
 import type {Result} from '@host/shared/accounts'
 import type {ForumFloor, ForumPage, ForumPost} from './shared/treehole'
-
-const forumOrigin = 'https://forum.fduhole.com'
-const requestTimeoutMs = 20_000
+import type {TreeholeResearchAPI} from './treehole-local-score'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     !!value && typeof value === 'object' && !Array.isArray(value)
@@ -61,12 +59,11 @@ function forumPost(row: unknown): ForumPost | null {
     if (row.deleted === true || row.time_deleted || (isRecord(floors.first_floor) && floors.first_floor.deleted === true)) {
         return null
     }
-    const reply = countOf(row.reply) ?? 0
     return {
         id: row.id,
         created,
-        views: countOf(row.view) ?? 0,
-        replies: reply,
+        views: countOf(row.view),
+        replies: countOf(row.reply),
         tags: Array.isArray(row.tags)
             ? row.tags.flatMap(tag => isRecord(tag) && typeof tag.name === 'string' ? [tag.name] : [])
             : [],
@@ -75,154 +72,165 @@ function forumPost(row: unknown): ForumPost | null {
     }
 }
 
-async function fetchForumJson(client: PluginClient, path: string, params?: Record<string, string | number>) {
-    const url = new URL(`${forumOrigin}/api${path}`)
-    for (const [key, value] of Object.entries(params ?? {})) {
-        url.searchParams.set(key, String(value))
-    }
-    const res = await client.net.fetch({
-        url: url.href,
-        responseType: 'json',
-        auth: 'campus-forum',
-        timeoutMs: requestTimeoutMs
-    })
-    return res
-}
-
-function errorResult(error: unknown, fallback: string): Result<never> {
-    return {ok: false, error: error instanceof Error ? error.message : fallback}
-}
-
-export function createTreeholeClient(client: PluginClient) {
+function postsPage(rows: unknown[], before: string | null): ForumPage<ForumPost, string> {
+    // Deleted posts still count toward the server's page size and time cursor.
+    const ordered = rows.map(row => ({post: forumPost(row), created: threadTime(row)!}))
+        .sort((a, b) => Date.parse(b.created) - Date.parse(a.created) || (b.post?.id ?? 0) - (a.post?.id ?? 0))
+    const oldest = ordered.at(-1)?.created
     return {
-        async posts(before: string | null): Promise<Result<ForumPage<ForumPost, string>>> {
-            try {
-                if (before !== null && (typeof before !== 'string' || before.length > 64 || !Number.isFinite(Date.parse(before)))) {
-                    throw new Error('帖子分页时间无效。')
-                }
-                const res = await fetchForumJson(client, '/holes', {
-                    order: 'time_created',
-                    size: 10,
-                    ...(before ? {offset: before} : {})
-                })
-                if (!res.ok) throw new Error(`树洞加载失败（HTTP ${res.status}）。`)
-                if (!Array.isArray(res.body)) throw new Error('无法识别树洞列表。')
-                const ordered = res.body
-                    .map(row => ({post: forumPost(row), created: threadTime(row)!}))
-                    .sort((a, b) => Date.parse(b.created) - Date.parse(a.created) || (b.post?.id ?? 0) - (a.post?.id ?? 0))
-                const oldest = ordered.at(-1)?.created
-                return {
-                    ok: true,
-                    data: {
-                        items: ordered.flatMap(r => r.post ? [r.post] : []),
-                        next: res.body.length === 10 && oldest && oldest !== before ? oldest : null
-                    }
-                }
-            } catch (error) {
-                return errorResult(error, '树洞加载失败。')
-            }
-        },
+        items: ordered.flatMap(({post}) => post ? [post] : []),
+        next: rows.length === 10 && oldest && oldest !== before ? oldest : null
+    }
+}
 
-        async searchCandidates(query: string, accurate: boolean, offset: number, endTime: number | null): Promise<Result<ForumPage<ForumPost, number>>> {
-            try {
-                if (typeof query !== 'string' || !query.trim() || query.length > 128 || typeof accurate !== 'boolean' ||
-                    !Number.isSafeInteger(offset) || offset < 0 || offset > 10000 ||
-                    (endTime !== null && (!Number.isSafeInteger(endTime) || endTime <= 0))) {
-                    throw new Error('树洞搜索参数无效。')
-                }
-                const size = 20
-                const res = await fetchForumJson(client, '/floors/search', {
-                    search: query,
-                    accurate: String(accurate),
-                    offset,
-                    size,
-                    ...(endTime === null ? {} : {end_time: endTime})
-                })
-                if (!res.ok) throw new Error(`树洞搜索失败（HTTP ${res.status}）。`)
-                if (!Array.isArray(res.body)) throw new Error('无法识别树洞搜索结果。')
-                const openings = new Map<number, number>()
-                for (const row of res.body) {
-                    if (isRecord(row) && row.ranking === 0 && !row.deleted && !row.fold_v2 &&
-                        positiveInteger(row.hole_id) && positiveInteger(row.id)) {
-                        openings.set(row.hole_id, row.id)
-                    }
-                    if (openings.size >= 4) break
-                }
-                const items: ForumPost[] = []
-                const ids = [...openings.keys()]
-                for (let i = 0; i < ids.length; i += 2) {
-                    const details = await Promise.all(ids.slice(i, i + 2).map(async id => {
-                        const detail = await fetchForumJson(client, `/holes/${id}`)
-                        if (detail.status === 404) return null
-                        if (!detail.ok) throw new Error('树洞搜索结果详情暂不可用。')
-                        const post = forumPost(detail.body)
-                        return post?.id === id && post.first?.id === openings.get(id) &&
-                            !post.first?.text.startsWith('已折叠：') ? post : null
-                    }))
-                    for (const post of details) if (post) items.push(post)
-                }
-                return {
-                    ok: true,
-                    data: {
-                        items,
-                        next: res.body.length >= size && offset + size <= 10000 ? offset + size : null
-                    }
-                }
-            } catch (error) {
-                return errorResult(error, '树洞搜索失败。')
-            }
-        },
+function searchPage(rows: unknown[], offset: number): ForumPage<ForumPost, number> {
+    // The forum searches floors. Only visible opening floors represent post candidates.
+    const openings = new Map<number, ForumPost>()
+    for (const row of rows) {
+        if (!isRecord(row) || row.ranking !== 0 || row.deleted || row.fold_v2 || !positiveInteger(row.hole_id)) continue
+        if (!positiveInteger(row.id) || !timeText(row.time_created) || openings.has(row.hole_id)) continue
+        const hole = isRecord(row.hole) ? row.hole : {}
+        const floors = isRecord(hole.floors) ? hole.floors : {}
+        const post = forumPost({
+            ...hole, id: row.hole_id, time_created: row.time_created,
+            floors: {...floors, first_floor: row}
+        })
+        if (post) openings.set(post.id, post)
+    }
+    return {items: [...openings.values()], next: rows.length === 20 && offset + 20 <= 10000 ? offset + 20 : null}
+}
 
-        async floors(id: number, offset: number): Promise<Result<ForumPage<ForumFloor, number>>> {
-            try {
-                if (!positiveInteger(id)) throw new Error('洞号无效。')
-                if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('楼层偏移无效。')
-                const limit = 30
-                const res = await fetchForumJson(client, `/holes/${id}/floors`, {
-                    offset,
-                    size: limit,
-                    sort: 'asc',
-                    order_by: 'id'
-                })
-                if (!res.ok) throw new Error(`树洞楼层加载失败（HTTP ${res.status}）。`)
-                if (!Array.isArray(res.body)) throw new Error('无法识别树洞楼层。')
-                const items = res.body
-                    .map(row => forumFloor(row, id))
-                    .filter((floor): floor is ForumFloor => floor !== null)
-                return {
-                    ok: true,
-                    data: {
-                        items,
-                        next: res.body.length === limit ? offset + res.body.length : null
-                    }
-                }
-            } catch (error) {
-                return errorResult(error, '树洞楼层加载失败。')
-            }
-        },
+async function readPage<T, C>(request: Promise<Result<unknown>>, label: string, cursorType: 'string' | 'number',
+                               fromRows: (rows: unknown[]) => ForumPage<T, C>,
+                               normalizeItem?: (item: T) => T): Promise<Result<ForumPage<T, C>>> {
+    const result = await request
+    if (!result.ok) return result
+    const data = result.data
+    if (Array.isArray(data)) return {ok: true, data: fromRows(data)}
+    // Hosts that already normalize the forum response also supply their own cursor.
+    if (isRecord(data) && Array.isArray(data.items) && (data.next === null || typeof data.next === cursorType)) {
+        const page = data as unknown as ForumPage<T, C>
+        return {ok: true, data: normalizeItem ? {...page, items: page.items.map(normalizeItem)} : page}
+    }
+    throw new Error(`无法识别宿主返回的树洞${label}数据。`)
+}
 
-        async image(rawUrl: string): Promise<Result<string>> {
+type ForumReads = Pick<TreeholeResearchAPI, 'posts' | 'searchCandidates' | 'floors' | 'image'>
+
+function publicRaster(body: unknown, contentType: string): string | null {
+    const type = contentType.split(';')[0].trim().toLowerCase()
+    if (!['text/plain', 'application/octet-stream'].includes(type) || typeof body !== 'string') return null
+    const limit = 8 * 1024 * 1024
+    if (!body.length || body.length > 4 * Math.ceil(limit / 3) || body.length % 4 !== 0 ||
+        body.length / 4 * 3 - (body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0) > limit) return null
+    let head: string
+    try { head = atob(body.slice(0, 32)) } catch { return null }
+    const mime = head.startsWith('\x89PNG\r\n\x1a\n') ? 'png'
+        : head.startsWith('\xff\xd8\xff') ? 'jpeg'
+        : /^GIF8[79]a/.test(head) ? 'gif'
+        : head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP' ? 'webp'
+        : head.slice(4, 8) === 'ftyp' && /^(avif|avis)$/.test(head.slice(8, 12)) ? 'avif' : null
+    return mime ? 'data:image/' + mime + ';base64,' + body : null
+}
+
+export function createTreeholeClient(client: PluginClient): ForumReads & Pick<TreeholeResearchAPI, 'fillSearchCounts'> {
+    // Some SDK versions omit these operations from their TypeScript declarations.
+    const call = client.call.bind(client) as unknown as <K extends keyof ForumReads>(
+        operation: `research.${K}`, ...args: Parameters<ForumReads[K]>
+    ) => K extends 'image' ? Promise<Result<string>> : Promise<Result<unknown>>
+
+    async function readImage(url: string): Promise<Result<string>> {
+        const asset = new URL(url)
+        if (asset.protocol !== 'https:' || asset.username || asset.password || asset.port ||
+            !(asset.hostname === 'fduhole.com' || asset.hostname.endsWith('.fduhole.com'))) {
+            return {ok: false, error: '树洞图片地址无效。'}
+        }
+        const viaNet = async (authenticated: boolean): Promise<Result<string>> => {
+            const response = await client.net.fetch({url, responseType: 'dataUrl', ...(authenticated ? {auth: 'campus-forum' as const} : {})})
+            return response.ok && typeof response.body === 'string' && response.body.startsWith('data:image/')
+                ? {ok: true, data: response.body}
+                : {ok: false, error: `树洞图片读取失败（HTTP ${response.status}）。`}
+        }
+        // DanXi reads display images from these two hosts without a forum token.
+        let publicNetworkDenied = false
+        if (client.net && (asset.hostname === 'image.fduhole.com' || asset.hostname === 'static.fduhole.com')) {
             try {
-                let url: URL
+                const result = await viaNet(false)
+                if (result.ok) return result
+            } catch (e) { publicNetworkDenied = e instanceof Error && e.message.includes('目标网络未获准') }
+            if (!publicNetworkDenied && asset.hostname === 'image.fduhole.com') {
                 try {
-                    url = new URL(rawUrl)
-                } catch {
-                    throw new Error('树洞图片地址无效。')
+                    const res = await client.net.fetch({url, responseType: 'base64'})
+                    const data = res.ok && publicRaster(res.body, res.headers['content-type'] ?? '')
+                    if (data) return {ok: true, data}
+                } catch { /* Continue with the host image reader. */ }
+            }
+        }
+        const unavailable = '插件缺少对应服务权限。'
+        try {
+            const result = await call('research.image', url)
+            if (!result.ok && publicNetworkDenied && result.error.includes('图片类型无法识别')) {
+                return {ok: false, error: '公开图床请求未获准；宿主图片接口返回：' + result.error}
+            }
+            if (result.ok || !client.net || result.error !== unavailable) return result
+        } catch (error) {
+            if (!client.net || !(error instanceof Error) || error.message !== unavailable) throw error
+        }
+        return viaNet(true)
+    }
+
+    // The host allows eight outstanding resource requests per plugin. Leave slots for feed reads.
+    let activeImages = 0
+    const waitingImages: Array<() => void> = []
+    const posts: ForumReads['posts'] = before => readPage(call('research.posts', before), '列表', 'string', rows => postsPage(rows, before))
+
+    async function withCounts(post: ForumPost): Promise<ForumPost> {
+        if (!positiveInteger(post.id) || (post.views != null && post.replies != null)) return post
+        let counts: Pick<ForumPost, 'views' | 'replies'> | undefined
+        if (client.net) {
+            try {
+                const res = await client.net.fetch({url: 'https://forum.fduhole.com/api/holes/' + post.id,
+                    auth: 'campus-forum', responseType: 'json'})
+                if (!res.ok) return post
+                if (isRecord(res.body) && res.body.id === post.id && !res.body.deleted && !res.body.time_deleted) {
+                    counts = {views: countOf(res.body.view), replies: countOf(res.body.reply)}
                 }
-                if (url.protocol !== 'https:' || !(url.hostname === 'fduhole.com' || url.hostname.endsWith('.fduhole.com')) ||
-                    url.username || url.password || url.search.length > 4096) {
-                    throw new Error('树洞图片地址无效。')
-                }
-                const res = await client.net.fetch({
-                    url: url.href,
-                    responseType: 'dataUrl',
-                    auth: 'campus-forum',
-                    timeoutMs: requestTimeoutMs
-                })
-                if (!res.ok || typeof res.body !== 'string') throw new Error('树洞图片加载失败。')
-                return {ok: true, data: res.body}
-            } catch (error) {
-                return errorResult(error, '树洞图片加载失败。')
+            } catch { /* Older hosts provide only the dated research feed. */ }
+        }
+        if (!counts && Number.isFinite(Date.parse(post.created))) {
+            const page = await posts(new Date(Date.parse(post.created) + 1000).toISOString())
+            if (page.ok) counts = page.data.items.find(item => item.id === post.id)
+        }
+        return counts ? {...post, views: counts.views ?? post.views, replies: counts.replies ?? post.replies} : post
+    }
+    return {
+        posts,
+        async fillSearchCounts(items, signal) {
+            const filled: ForumPost[] = []
+            for (let i = 0; i < items.length; i += 2) {
+                signal.throwIfAborted()
+                filled.push(...await Promise.all(items.slice(i, i + 2).map(post => withCounts(post).catch(() => post))))
+            }
+            signal.throwIfAborted()
+            return filled
+        },
+        searchCandidates: (query, accurate, offset, endTime) => readPage(
+            call('research.searchCandidates', query, accurate, offset, endTime), '搜索', 'number', rows => searchPage(rows, offset),
+            // Older hosts fill missing counters on a bare search hit with a pair of zeroes.
+            post => post.views === 0 && post.replies === 0 && !post.last ? {...post, views: null, replies: null} : post),
+        floors: (id, offset) => readPage(call('research.floors', id, offset), '楼层', 'number', rows => ({
+            items: rows.map(row => forumFloor(row, id)).filter((floor): floor is ForumFloor => floor !== null),
+            next: rows.length === 30 ? offset + rows.length : null
+        })),
+        async image(url) {
+            if (activeImages >= 4) await new Promise<void>(resolve => waitingImages.push(resolve))
+            else activeImages++
+            try {
+                return await readImage(url)
+            } finally {
+                const next = waitingImages.shift()
+                if (next) next()
+                else activeImages--
             }
         }
     }

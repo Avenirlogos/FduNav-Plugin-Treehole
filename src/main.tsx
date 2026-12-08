@@ -14,6 +14,7 @@ void startPlugin((client,username) => {
         relatedTags: async (tags, interests) => ({ok: true, data: relatedTagsLocally(tags, interests)}),
         posts: treehole.posts,
         searchCandidates: treehole.searchCandidates,
+        fillSearchCounts: treehole.fillSearchCounts,
         image: treehole.image,
         floors: treehole.floors,
         get: () => client.call('research.get'),

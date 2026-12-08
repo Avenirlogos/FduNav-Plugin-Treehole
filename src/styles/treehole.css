@@ -4,6 +4,8 @@
     color: var(--color-text-primary);
     background: light-dark(#fcfcfd, #24252a);
     border-radius: var(--radius-md);
+    --hole-text-scale: 1;
+    --hole-tag-scale: 1;
 }
 .hole-pane { height: 100%; display: flex; flex-direction: column; }
 .hole-pane[hidden], .hole-tags:empty { display: none; }
@@ -14,25 +16,38 @@
     padding: 14px max(20px, calc((100% - 740px) / 2));
     border-bottom: 1px solid var(--color-border-subtle);
 }
-.hole-head h1 { margin: 0; font-size: 21px; line-height: 1.4; }
+.hole-head h1 { margin: 0; font-size: calc(21px * var(--hole-text-scale)); line-height: 1.4; }
 .hole-feed-head { padding-inline: max(20px, calc((100% - 1120px) / 2)); }
 .hole-tag-results-head { padding-inline: max(20px, calc((100% - 1120px) / 2)); }
 .hole-tag-results-title { min-width: 0; }
 .hole-tag-results-title h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hole-tag-results-title span { display: block; margin-top: 2px; color: var(--color-text-secondary); font-size: 12px; }
 .hole-tag-actions { display: flex; flex: none; gap: 8px; margin-left: auto; }
-.hole-preference-button { padding: 6px 14px; border: 1px solid var(--color-border-default); border-radius: 6px; background: var(--color-bg-surface); color: var(--color-text-secondary); cursor: pointer; }
+.hole-brand { display: flex; align-items: center; min-width: 0; gap: 16px; }
+.hole-search-form { display: flex; align-items: center; gap: 7px; min-width: min(320px, 32vw); padding: 5px 11px; border: 1px solid var(--color-border-default); border-radius: 999px; background: var(--color-bg-surface); color: var(--color-text-muted); }
+.hole-search-form:focus-within { border-color: var(--color-border-control); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.hole-search-submit { display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.hole-search-submit svg { width: 16px; height: 16px; }
+.hole-search-form input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: calc(13px * var(--hole-text-scale)); }
+.hole-search-query { color: var(--color-text-secondary); font-size: calc(12px * var(--hole-text-scale)); white-space: nowrap; }
+.hole-thread-head { padding-inline: max(20px, calc((100% - 1120px) / 2)); }
+.hole-thread-actions { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: 0; min-width: 0; }
+.hole-thread-block-button { margin-left: auto; }
+.hole-search-results-head { padding-inline: max(20px, calc((100% - 1120px) / 2)); }
+.hole-preference-button { padding: 6px 14px; border: 1px solid var(--color-border-default); border-radius: 6px; background: var(--color-bg-surface); color: var(--color-text-secondary); cursor: pointer; font-size: calc(13px * var(--hole-text-scale)); }
 .hole-preference-button[aria-pressed="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-accent); }
 .hole-preference-button.is-negative[aria-pressed="true"] { border-color: var(--color-danger); background: var(--color-danger-subtle); color: var(--color-danger); }
+.hole-thread-actions .hole-preference-button.is-negative { border-color: var(--color-danger); color: var(--color-danger); }
+.hole-thread-actions .hole-preference-button.is-negative[aria-pressed="true"] { background: var(--color-danger-subtle); }
 .hole-monitor-panel { max-width: 1160px; margin: auto; padding: 14px 20px 0; }
 .hole-section-bar, .hole-section-form { display: flex; flex: none; align-items: center; gap: 10px; padding-inline: max(20px, calc((100% - 1120px) / 2)); border-bottom: 1px solid var(--color-border-subtle); }
 .hole-sections { display: flex; min-width: 0; gap: 12px; overflow-x: auto; }
 .hole-section-bar > button { flex: none; }
 .hole-section-form { padding-block: 6px; }
-.hole-section-form input { min-width: 0; width: 15em; padding: 5px 8px; background: var(--color-bg-surface); color: inherit; border: 1px solid var(--color-border-default); border-radius: 4px; }
+.hole-section-form input { min-width: 0; width: 15em; padding: 5px 8px; background: var(--color-bg-surface); color: inherit; border: 1px solid var(--color-border-default); border-radius: 4px; font-size: calc(13px * var(--hole-text-scale)); }
+.hole-section-error { color: var(--color-danger); font-size: calc(12px * var(--hole-text-scale)); }
 .hole-section-tab { display: inline-flex; align-items: center; flex: none; min-width: 0; }
 .hole-section-tab .hole-section-select { max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hole-sections button { flex: none; font: inherit; font-size: 13px; background: transparent; color: var(--color-text-secondary); border: 0; border-bottom: 2px solid transparent; padding: 9px 2px; cursor: pointer; }
+.hole-sections button { flex: none; font: inherit; font-size: calc(13px * var(--hole-text-scale)); background: transparent; color: var(--color-text-secondary); border: 0; border-bottom: 2px solid transparent; padding: 9px 2px; cursor: pointer; }
 .hole-sections button[aria-pressed="true"] { border-bottom-color: var(--color-accent); color: var(--color-text-primary); font-weight: 650; }
 .hole-section-tab .hole-section-remove { display: grid; place-items: center; width: 18px; height: 18px; margin-left: 1px; padding: 0; border: 0; color: var(--color-text-muted); }
 .hole-section-tab .hole-section-remove:hover, .hole-section-tab .hole-section-remove:focus-visible { color: var(--color-danger); }
@@ -41,7 +56,7 @@
 .hole-modes button {
     border: 0; background: transparent; color: var(--color-text-secondary); cursor: pointer;
 }
-.hole-modes button { padding: 4px 12px; border-radius: 5px; font-size: 13px; }
+.hole-modes button { padding: 4px 12px; border-radius: 5px; font-size: calc(13px * var(--hole-text-scale)); }
 .hole-modes button[aria-pressed="true"] { background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: var(--shadow-sm); }
 .hole-feed-layout { max-width: 1160px; margin: auto; padding: 18px 20px 30px; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .hole-monitor { font-size: 12px; font-variant-numeric: tabular-nums; max-width: 340px; }
@@ -93,7 +108,7 @@
     padding: 2px 8px;
     border: 1px solid light-dark(#cfd3d7, #55585e);
     border-radius: 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--hole-tag-scale));
     color: var(--color-info);
     background: light-dark(#e5e7e9, #3d4045);
 }
@@ -104,13 +119,14 @@
 .hole-tags [data-tone="2"] { color: var(--color-warning); }
 .hole-tags [data-tone="3"] { color: light-dark(#845592, #d9a6e2); }
 .hole-text, .hole-card blockquote span, .hole-reply > span { white-space: pre-wrap; overflow-wrap: anywhere; }
-.hole-text { margin: 0; font-size: 16px; line-height: 1.65; }
+.hole-text { margin: 0; font-size: calc(16px * var(--hole-text-scale)); line-height: 1.65; }
 .hole-rich-text { white-space: inherit; overflow-wrap: inherit; }
-.hole-inline-image { display: inline-block; max-width: min(100%, 460px); max-height: 420px; margin: 5px 0; border-radius: 6px; object-fit: contain; vertical-align: middle; background: var(--color-bg-subtle); }
-.hole-local-emoji { width: 1.45em; height: 1.45em; max-width: 1.45em; max-height: 1.45em; margin: 0 0.08em; vertical-align: -0.28em; background: transparent; }
-.hole-local-sticker { width: auto; height: auto; max-width: 96px; max-height: 96px; margin: 4px 4px 4px 0; vertical-align: middle; background: transparent; }
+.hole-inline-image { display: inline-block; max-width: min(100%, calc(460px * var(--hole-text-scale))); max-height: calc(420px * var(--hole-text-scale)); margin: 5px 0; border-radius: 6px; object-fit: contain; vertical-align: middle; background: var(--color-bg-subtle); zoom: var(--hole-text-scale); }
+.hole-image-trigger { cursor: zoom-in; }
+.hole-local-emoji { width: 1.8em; height: 1.8em; max-width: 2em; max-height: 2em; margin: 0 0.08em; vertical-align: -0.4em; background: transparent; zoom: 1; }
+.hole-local-sticker { width: auto; height: 2em; max-width: 8em; max-height: 2em; margin: 4px 4px 4px 0; vertical-align: middle; background: transparent; zoom: 1; }
 .hole-image-placeholder { display: inline-block; width: 120px; height: 72px; margin: 5px 0; border-radius: 6px; background: var(--color-bg-subtle); vertical-align: middle; }
-.hole-image-error { display: inline-block; margin: 5px 0; color: var(--color-text-muted); font-size: 12px; }
+.hole-image-error { display: inline-block; margin: 5px 0; padding: 3px 7px; border: 1px solid var(--color-border-default); border-radius: 4px; background: var(--color-bg-subtle); color: var(--color-text-muted); font: inherit; font-size: 12px; cursor: pointer; }
 .hole-preview .hole-text, .hole-reply > span:last-child, .hole-card blockquote span {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -121,21 +137,892 @@
     display: grid; gap: 3px; min-width: 0; padding-left: 11px; margin: 0;
     border-left: 3px solid var(--color-border-default); color: var(--color-text-secondary);
 }
-.hole-reply > span:first-child { font-size: 12px; }
+.hole-reply > span:first-child { font-size: calc(12px * var(--hole-text-scale)); }
 .hole-reply > span:last-child, .hole-card blockquote span { -webkit-line-clamp: 2; }
-.hole-card blockquote { padding: 9px 12px; background: var(--color-bg-subtle); font-size: 14px; }
+.hole-reply > span:last-child { font-size: calc(14px * var(--hole-text-scale)); line-height: 1.55; }
+.hole-card blockquote { padding: 9px 12px; background: var(--color-bg-subtle); font-size: calc(14px * var(--hole-text-scale)); }
 .hole-meta, .hole-counts, .hole-counts > span { display: flex; align-items: center; gap: 6px; }
-.hole-meta { flex-wrap: wrap; justify-content: space-between; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.hole-meta { flex-wrap: wrap; justify-content: space-between; font-size: calc(12px * var(--hole-text-scale)); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .hole-counts { gap: 12px; }
 .hole-counts svg { width: 15px; height: 15px; }
-.hole-author { color: var(--color-info); font-weight: 650; border-left: 3px solid; padding-left: 8px; }
-.hole-author small { padding: 1px 5px; margin-right: 7px; background: var(--color-info); color: var(--color-bg-surface); border-radius: 3px; }
+.hole-preview-author { display: flex; align-items: center; min-height: 18px; font-size: calc(14px * var(--hole-text-scale)); }
+.hole-author-name, .hole-preview-author strong { font-weight: 650; }
+.hole-author-name[data-tone="0"], .hole-preview-author strong[data-tone="0"] { color: var(--color-info); }
+.hole-author-name[data-tone="1"], .hole-preview-author strong[data-tone="1"] { color: var(--color-success); }
+.hole-author-name[data-tone="2"], .hole-preview-author strong[data-tone="2"] { color: var(--color-warning); }
+.hole-author-name[data-tone="3"], .hole-preview-author strong[data-tone="3"] { color: light-dark(#845592, #d9a6e2); }
+.hole-author-name[data-tone="4"], .hole-preview-author strong[data-tone="4"] { color: var(--color-danger); }
+.hole-author-name[data-tone="5"], .hole-preview-author strong[data-tone="5"] { color: var(--color-accent); }
+.hole-author { color: var(--color-info); font-weight: 650; border-left: 3px solid; padding-left: 8px; font-size: calc(15px * var(--hole-text-scale)); }
+.hole-author[data-tone="0"] { color: var(--color-info); }
+.hole-author[data-tone="1"] { color: var(--color-success); }
+.hole-author[data-tone="2"] { color: var(--color-warning); }
+.hole-author[data-tone="3"] { color: light-dark(#845592, #d9a6e2); }
+.hole-author[data-tone="4"] { color: var(--color-danger); }
+.hole-author[data-tone="5"] { color: var(--color-accent); }
+.hole-gary-name { color: #2f78d0 !important; }
+.hole-author small { padding: 1px 5px; margin-right: 7px; background: var(--color-info); color: white; border-radius: 3px; }
+.hole-author[data-tone="1"] small { background: var(--color-success); }
+.hole-author[data-tone="2"] small { background: var(--color-warning); }
+.hole-author[data-tone="3"] small { background: light-dark(#845592, #d9a6e2); }
+.hole-author[data-tone="4"] small { background: var(--color-danger); }
+.hole-author[data-tone="5"] small { background: var(--color-accent); }
+.hole-author.hole-gary-name small { background: #2f78d0; }
 .hole-status { padding: 16px; text-align: center; color: var(--color-text-secondary); }
 .hole-status button + button { margin-left: 8px; }
+.hole-floor-card.is-selectable { cursor: pointer; border: 2px solid color-mix(in srgb, var(--color-border-control) 65%, var(--color-border-default)); }
+.hole-floor-card.is-selectable:hover { border-color: var(--color-accent); }
+.hole-floor-card.is-selected { border-color: var(--color-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.hole-zoom-notice { position: fixed; z-index: 20; left: 50%; bottom: 11%; transform: translateX(-50%); padding: 9px 18px; border-radius: 8px; background: rgb(0 0 0 / 72%); color: white; font-size: 14px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.hole-copy-notice { position: fixed; z-index: 20; left: 50%; bottom: 11%; transform: translateX(-50%); padding: 9px 18px; border-radius: 8px; background: rgb(0 0 0 / 72%); color: white; font-size: 14px; pointer-events: none; }
+.hole-lightbox { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: rgb(0 0 0 / 82%); }
+.hole-lightbox img { max-width: min(94vw, 1100px); max-height: calc(100vh - 110px); object-fit: contain; cursor: zoom-out; }
+.hole-settings-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: flex-end; background: rgb(0 0 0 / 24%); }
+.hole-settings { width: min(420px, 100%); height: 100%; overflow: auto; padding: 22px 24px; background: var(--color-bg-surface); box-shadow: -8px 0 24px rgb(0 0 0 / 15%); }
+.hole-settings > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.hole-settings-head-actions { display: flex; align-items: center; gap: 4px; }
+.hole-settings h2 { margin: 0; font-size: 19px; }
+.hole-switch, .hole-check { display: flex; align-items: center; gap: 9px; color: var(--color-text-primary); }
+.hole-switch { margin-bottom: 18px; }
+.hole-field { display: grid; gap: 7px; margin: 16px 0; color: var(--color-text-secondary); font-size: 13px; }
+.hole-field textarea { resize: vertical; min-height: 78px; padding: 9px 10px; border: 1px solid var(--color-border-default); border-radius: 6px; background: var(--color-bg-subtle); color: inherit; font: inherit; line-height: 1.5; }
+.hole-field textarea:focus { outline: 2px solid color-mix(in srgb, var(--color-accent) 35%, transparent); outline-offset: 1px; }
+.hole-filter-tags { display: flex; flex-wrap: wrap; gap: 7px; min-height: 30px; }
+.hole-filter-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 9px; border: 1px solid var(--color-border-default); border-radius: 6px; background: var(--color-bg-subtle); color: var(--color-text-primary); }
+.hole-filter-tag .icon-button { width: 20px; height: 20px; padding: 2px; }
+.hole-filter-tag .icon { width: 13px; height: 13px; }
+.hole-add-filter-button { justify-self: start; }
+.hole-add-filter-tag { display: flex; align-items: center; gap: 7px; }
+.hole-add-filter-tag input { min-width: 0; flex: 1; padding: 6px 8px; border: 1px solid var(--color-border-default); border-radius: 4px; background: var(--color-bg-subtle); color: inherit; font: inherit; }
+.hole-blocked-posts { display: block; padding: 8px 10px; border: 1px solid var(--color-border-subtle); border-radius: 5px; background: var(--color-bg-subtle); color: var(--color-text-secondary); line-height: 1.6; overflow-wrap: anywhere; }
+.hole-fieldset { display: grid; gap: 10px; margin: 20px 0; padding: 13px; border: 1px solid var(--color-border-subtle); border-radius: 6px; }
+.hole-fieldset legend { padding-inline: 5px; color: var(--color-text-secondary); font-size: 13px; }
+.hole-settings-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 @container (max-width: 520px) {
+    .hole-feed-head { align-items: flex-start; flex-wrap: wrap; }
+    .hole-brand { width: 100%; }
+    .hole-search-form { min-width: 0; flex: 1; }
     .hole-tag-results-head { flex-wrap: wrap; }
     .hole-tag-actions { width: 100%; margin-left: 0; padding-left: 32px; }
     .hole-preference-button { flex: 1; }
     .hole-stream { padding: 12px 8px 24px; }
     .hole-card { padding: 13px; }
+    .hole-thread-head { align-items: flex-start; }
+    .hole-thread-actions { width: auto; flex: 1; margin-left: 0; }
+    .hole-thread-block-button { margin-left: 0; }
+}
+
+/* Theme controls shared by all skins. */
+.hole-theme-control { position: relative; flex: none; }
+.hole-theme-picker { position: absolute; z-index: 15; top: calc(100% + 9px); right: 0; width: min(310px, calc(100vw - 24px)); padding: 7px; border: 1px solid var(--color-border-default); border-radius: 10px; background: var(--color-bg-surface); box-shadow: 0 14px 32px rgb(0 0 0 / 18%); }
+.hole-theme-picker-item { display: flex; align-items: center; width: 100%; gap: 9px; padding: 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.hole-theme-picker-item:hover, .hole-theme-picker-item:focus-visible, .hole-theme-picker-item.is-selected { border-color: var(--color-border-control); background: var(--color-bg-subtle); }
+.hole-theme-picker-item strong { font-size: 13px; }
+.hole-theme-picker-item > svg { width: 15px; height: 15px; margin-left: auto; color: var(--color-accent); }
+.hole-theme-swatches { display: flex; flex: none; width: 43px; height: 20px; overflow: hidden; border: 1px solid rgb(0 0 0 / 12%); border-radius: 4px; }
+.hole-theme-swatches i { flex: 1; min-width: 0; }
+.hole-theme-settings { margin: 0 0 20px; }
+.hole-theme-settings h3 { margin: 0 0 9px; font-size: 14px; }
+.hole-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hole-theme-card { display: grid; gap: 4px; min-width: 0; padding: 9px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-bg-subtle); color: inherit; text-align: left; cursor: pointer; }
+.hole-theme-card:hover, .hole-theme-card:focus-visible, .hole-theme-card.is-selected { border-color: var(--color-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.hole-theme-card strong { font-size: 13px; }
+.hole-column-toggle { flex: none; padding: 5px 9px; border: 1px solid var(--color-border-default); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.hole-column-toggle[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+.hole-terminal-help { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; padding: 4px 12px; border-top: 1px solid #2b4b39; background: #06090c; color: #8cb29e; font-size: 11px; line-height: 1.4; }
+.hole-cli-cmdline { display: flex; align-items: center; gap: 6px; width: 100%; }
+.hole-cli-cmdline > span { color: #6ee7a4; font-weight: 700; }
+.hole-cli-cmdline input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #d8f5e3; font: inherit; font-size: 12px; }
+.hole-cli-cmd-trigger { border: 1px solid #2d513e; padding: 1px 6px; background: #0c1419; color: #6ee7a4; font: inherit; font-size: 11px; cursor: pointer; }
+
+/* Guji: brush lettering on right-to-left book leaves. */
+.treehole[data-hole-theme="guji"] {
+    --guji-paper: #efe2c4;
+    --guji-paper-deep: #e2d1aa;
+    --guji-desk: #d6c59e;
+    --guji-ink: #241911;
+    --guji-muted: #65513e;
+    --guji-red: #9b2c25;
+    --guji-rule: rgb(42 27 15 / 11%);
+    --color-text-primary: var(--guji-ink);
+    --color-text-secondary: var(--guji-muted);
+    --color-text-muted: #76604a;
+    --color-bg-surface: var(--guji-paper);
+    --color-bg-subtle: var(--guji-paper-deep);
+    --color-bg-pressed: #d7c399;
+    --color-border-default: #9d8260;
+    --color-border-subtle: rgb(120 88 52 / 26%);
+    --color-border-control: var(--guji-red);
+    --color-accent: var(--guji-red);
+    --color-danger: #9b2c25;
+    color: var(--guji-ink);
+    background: var(--guji-desk);
+    border-radius: 0;
+    writing-mode: vertical-rl;
+    width: 100%;
+    font-family: var(--guji-face);
+    font-feature-settings: 'locl';
+    line-break: strict;
+    font-weight: 600;
+    letter-spacing: 0;
+    font-variant-numeric: normal;
+}
+.treehole[data-hole-theme="guji"] *, .treehole[data-hole-theme="guji"] *::before,
+.treehole[data-hole-theme="guji"] *::after, .treehole[data-hole-theme="guji"] ::placeholder { font-family: var(--guji-face); }
+.treehole[data-hole-theme="guji"] :is(button, input, textarea, select) { font-family: var(--guji-face); letter-spacing: inherit; writing-mode: inherit; }
+.treehole[data-hole-theme="guji"] .hole-pane { width: 100%; min-width: 0; overflow: hidden; }
+.treehole[data-hole-theme="guji"] .hole-head {
+    flex: none;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 10px 5px;
+    border: 0;
+    border-block-end: 3px double var(--guji-red);
+    overflow: hidden auto;
+    background: linear-gradient(180deg, #f4ead1, var(--guji-paper));
+}
+.treehole[data-hole-theme="guji"] .hole-head > * { flex-shrink: 0; }
+.treehole[data-hole-theme="guji"] .hole-brand { width: auto; gap: 8px; }
+.treehole[data-hole-theme="guji"] .hole-brand h1 { white-space: nowrap; }
+.treehole[data-hole-theme="guji"] .hole-head :is(.hole-tag-actions, .hole-thread-actions) {
+    width: auto; margin: 0; padding: 0; flex: none; flex-wrap: nowrap;
+}
+.treehole[data-hole-theme="guji"] .hole-head .hole-preference-button { flex: none; padding: 7px 3px; margin: 0; white-space: nowrap; }
+.treehole[data-hole-theme="guji"] .hole-brand h1 {
+    padding: 2px 10px;
+    border: 1.5px solid var(--guji-red);
+    color: var(--guji-red);
+    background: rgb(255 250 236 / 70%);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+}
+.treehole[data-hole-theme="guji"] .hole-search-form {
+    min-width: 0;
+    min-height: 0;
+    height: clamp(95px, 20vh, 160px);
+    box-sizing: border-box;
+    flex: none;
+    padding: 6px 3px;
+    border-radius: 0;
+    border: 1px solid #8c6f4d;
+    background: rgb(252 246 230 / 82%);
+    box-shadow: inset 0 0 0 1px rgb(155 44 37 / 12%);
+}
+.treehole[data-hole-theme="guji"] .hole-search-form input { width: 1.65em; height: 0; min-height: 0; flex: 1; }
+.treehole[data-hole-theme="guji"] .hole-modes {
+    margin: 0;
+    border: 1px solid #8c6f4d;
+    border-radius: 0;
+    padding: 2px;
+    background: var(--guji-paper-deep);
+}
+.treehole[data-hole-theme="guji"] .hole-modes button { padding: 6px 3px; white-space: nowrap; border-radius: 0; color: var(--guji-muted); }
+.treehole[data-hole-theme="guji"] .hole-modes button[aria-pressed="true"] {
+    background: var(--guji-red);
+    color: #fbf2dd;
+    box-shadow: none;
+}
+.treehole[data-hole-theme="guji"] :is(.hole-preference-button, .icon-button, .hole-theme-card, .hole-theme-picker, .hole-theme-picker-item, .hole-settings, .hole-section-form input, .hole-filter-tag, .hole-add-filter-tag input, .hole-blocked-posts, .hole-fieldset) {
+    border-radius: 0;
+}
+.treehole[data-hole-theme="guji"] .hole-preference-button { border-color: #8c6f4d; background: rgb(252 246 230 / 68%); color: var(--guji-ink); }
+.treehole[data-hole-theme="guji"] .hole-preference-button[aria-pressed="true"] { background: var(--guji-red); border-color: var(--guji-red); color: #fbf2dd; }
+.treehole[data-hole-theme="guji"] .hole-section-bar, .treehole[data-hole-theme="guji"] .hole-section-form {
+    height: 100%;
+    box-sizing: border-box;
+    padding: 8px 3px;
+    background: var(--guji-paper);
+    border: 0;
+    border-block-end: 1px solid rgb(120 88 52 / 36%);
+}
+.treehole[data-hole-theme="guji"] .hole-sections { min-height: 0; gap: 4px; overflow: hidden auto; }
+.treehole[data-hole-theme="guji"] .hole-section-tab .hole-section-select { max-height: 15em; }
+.treehole[data-hole-theme="guji"] .hole-section-form { overflow: hidden auto; }
+.treehole[data-hole-theme="guji"] .hole-section-form input { width: 2em; height: min(13em, 32vh); }
+.treehole[data-hole-theme="guji"] .hole-theme-picker {
+    position: fixed; inset: 12px 56px auto auto; width: max-content; max-width: calc(100% - 68px);
+    height: max-content; max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box;
+    display: flex; gap: 4px; flex-direction: column;
+}
+.treehole[data-hole-theme="guji"] .hole-theme-picker-item { width: auto; gap: 6px; min-height: 9em; }
+.treehole[data-hole-theme="guji"] .hole-theme-swatches { width: 16px; height: 34px; }
+.treehole[data-hole-theme="guji"] .hole-settings-backdrop { align-items: flex-start; justify-content: flex-start; }
+.treehole[data-hole-theme="guji"] .hole-settings {
+    width: max-content; max-width: min(850px, 100%); box-sizing: border-box; overflow: auto hidden;
+    padding: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+}
+.treehole[data-hole-theme="guji"] .hole-settings > * { flex: none; margin: 0; }
+.treehole[data-hole-theme="guji"] .hole-settings :is(.hole-field, .hole-fieldset) { display: flex; align-items: flex-start; flex-wrap: wrap; align-content: flex-start; }
+.treehole[data-hole-theme="guji"] .hole-theme-grid { grid-template-columns: repeat(2, max-content); }
+.treehole[data-hole-theme="guji"] .hole-settings .hole-add-filter-tag input { width: 2em; height: min(12em, 30vh); }
+.treehole[data-hole-theme="guji"] .hole-monitor-panel { max-width: min(310px, 55%); height: 100%; margin: 0; box-sizing: border-box; overflow: auto; padding: 12px 8px; }
+.treehole[data-hole-theme="guji"] .hole-monitor { max-width: none; }
+.treehole[data-hole-theme="guji"] .hole-sections button { color: var(--guji-muted); }
+.treehole[data-hole-theme="guji"] .hole-sections button[aria-pressed="true"] {
+    border-bottom-color: var(--guji-red);
+    color: var(--guji-red);
+}
+.treehole[data-hole-theme="guji"] .hole-scroll {
+    /* The physical X scrollport hosts vertical book leaves in RTL order. */
+    writing-mode: horizontal-tb;
+    min-width: 0;
+    overflow: auto hidden;
+    direction: rtl;
+    scrollbar-gutter: auto;
+    scrollbar-color: var(--guji-red) var(--guji-desk);
+    background:
+        radial-gradient(circle at 20% 20%, rgb(110 75 30 / 8%), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgb(90 55 20 / 9%), transparent 50%),
+        var(--guji-desk);
+}
+.treehole[data-hole-theme="guji"] :is(.hole-feed-layout, .hole-stream, .hole-feed-items) {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    width: max-content;
+    min-width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+}
+.treehole[data-hole-theme="guji"] :is(.hole-feed-layout, .hole-stream) { padding: 12px 14px 16px; }
+.treehole[data-hole-theme="guji"] .hole-feed-items { min-width: 0; }
+.treehole[data-hole-theme="guji"] .hole-card {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 15px 14px 16px;
+    border: 2px solid #2b1d12;
+    outline: none;
+    border-radius: 0;
+    background-color: var(--guji-paper);
+    background-image:
+        radial-gradient(circle at 18% 22%, rgb(135 95 45 / 9%), transparent 42%),
+        radial-gradient(circle at 82% 76%, rgb(110 72 32 / 10%), transparent 46%),
+        linear-gradient(90deg, rgb(255 252 240 / 28%), transparent 22%, transparent 78%, rgb(70 42 15 / 14%));
+    box-shadow: inset 0 0 0 3px var(--guji-paper), inset 0 0 0 4.5px rgb(155 44 37 / 82%);
+    writing-mode: vertical-rl;
+    direction: ltr;
+    text-align: start;
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+}
+.treehole[data-hole-theme="guji"] .hole-preview {
+    width: max-content;
+    min-width: 72px;
+    max-width: none;
+}
+.treehole[data-hole-theme="guji"] .hole-preview > * { flex: 0 0 auto; }
+.treehole[data-hole-theme="guji"] .hole-preview:hover { border-color: var(--guji-red); }
+.treehole[data-hole-theme="guji"] .hole-floor-card { width: max-content; min-width: min(120px, 70vw); max-width: none; }
+.treehole[data-hole-theme="guji"] .hole-floor-card > * { flex: none; }
+.treehole[data-hole-theme="guji"] .hole-stream > .hole-tags { writing-mode: vertical-rl; direction: ltr; }
+.treehole[data-hole-theme="guji"] .hole-card::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    width: 10px;
+    height: 10px;
+    border-top: 2px solid var(--guji-red);
+    border-left: 2px solid var(--guji-red);
+    pointer-events: none;
+}
+.treehole[data-hole-theme="guji"] .hole-tags { flex-direction: row; align-items: flex-start; align-content: flex-start; gap: 6px; }
+.treehole[data-hole-theme="guji"] .hole-preview .hole-tags { min-inline-size: 0; }
+.treehole[data-hole-theme="guji"] .hole-tags > span, .treehole[data-hole-theme="guji"] .hole-tags > button {
+    padding: 4px 3px;
+    border: 1.5px solid var(--guji-red);
+    border-radius: 1px;
+    color: var(--guji-red);
+    background: rgb(155 44 37 / 6%);
+    writing-mode: vertical-rl;
+    font-size: calc(12px * var(--hole-tag-scale));
+    line-height: 1.3;
+}
+.treehole[data-hole-theme="guji"] .hole-text { font-size: calc(23px * var(--hole-text-scale)); line-height: 1.62; }
+.treehole[data-hole-theme="guji"] .hole-reply > span:last-child,
+.treehole[data-hole-theme="guji"] .hole-card blockquote { font-size: calc(19px * var(--hole-text-scale)); }
+.hole-guji-mark {
+    position: relative; display: inline-block; width: 1em; height: 1em; overflow: hidden;
+    vertical-align: middle; color: transparent; font-style: normal; font-weight: 600; line-height: 1;
+}
+.hole-guji-mark::after { content: ''; position: absolute; inset: 0; background: var(--guji-ink); mask: var(--mark) center / contain no-repeat; pointer-events: none; }
+.treehole[data-hole-theme="guji"] .hole-preview .hole-text {
+    display: block;
+    flex: none;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+.treehole[data-hole-theme="guji"] .hole-inline-image:not(.hole-local-sticker):not(.hole-local-emoji) {
+    max-height: 100%;
+    max-width: min(260px, 60vw);
+    border-radius: 0;
+    border: 1px solid rgb(42 27 15 / 35%);
+    filter: sepia(0.18) contrast(1.02);
+}
+.treehole[data-hole-theme="guji"] :is(.hole-reply, .hole-card blockquote) {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 6px;
+    border: 0;
+    border-inline-start: 1px solid rgb(155 44 37 / 55%);
+    background: transparent;
+    color: var(--guji-muted);
+}
+.treehole[data-hole-theme="guji"] :is(.hole-reply > span:last-child, .hole-card blockquote span) { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.treehole[data-hole-theme="guji"] .hole-meta {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px;
+    white-space: nowrap;
+    color: var(--guji-muted);
+    font-variant-numeric: normal;
+}
+.treehole[data-hole-theme="guji"] .hole-counts svg { display: none; }
+.treehole[data-hole-theme="guji"] .hole-counts > span:first-child::before { content: '閱 '; color: var(--guji-red); }
+.treehole[data-hole-theme="guji"] .hole-counts > span:last-child::before { content: '評 '; color: var(--guji-red); }
+.treehole[data-hole-theme="guji"] .hole-guji-step {
+    color: var(--guji-red);
+    font-size: calc(14px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="guji"] :is(.hole-card, .hole-card blockquote) > .hole-signature {
+    display: flex;
+    flex-direction: row;
+    align-self: flex-end;
+    align-items: center;
+    gap: 4px;
+    margin-block-start: auto;
+    max-inline-size: 100%;
+}
+.treehole[data-hole-theme="guji"] .hole-signature > span {
+    box-sizing: border-box;
+    display: block;
+    width: calc(35px * var(--hole-text-scale));
+    height: calc(35px * var(--hole-text-scale));
+    writing-mode: horizontal-tb;
+    color: var(--guji-red);
+}
+.hole-signature > span > svg { display: block; width: 100%; height: 100%; }
+.hole-signature text { fill: currentColor; text-anchor: middle; font-weight: 700; }
+.hole-seal-rim { stroke: currentColor; stroke-width: 2.1; fill: none; stroke-linejoin: round; }
+.hole-owner-seal .hole-seal-rim { fill: currentColor; }
+.hole-owner-seal text { fill: var(--guji-paper); }
+.treehole[data-hole-theme="guji"] .hole-status { min-width: 36px; writing-mode: vertical-rl; direction: ltr; }
+.treehole[data-hole-theme="guji"] .hole-loading {
+    align-self: center;
+    min-width: 0;
+    margin: 0;
+    writing-mode: vertical-rl;
+    direction: ltr;
+    text-orientation: upright;
+    white-space: nowrap;
+    font-size: calc(28px * var(--hole-text-scale));
+    color: var(--guji-ink);
+}
+@media (prefers-color-scheme: dark) {
+    .treehole[data-hole-theme="guji"] {
+        --guji-paper: #e3d3ae;
+        --guji-paper-deep: #d3c095;
+        --guji-desk: #bca67b;
+    }
+}
+
+/* broadsheet, the free-layout printed newspaper skin. */
+.treehole[data-hole-theme="broadsheet"] {
+    --paper: #f4efe4;
+    --paper-card: #faf6ec;
+    --ink: #161614;
+    --muted: #585247;
+    --red: #b3261e;
+    --rule: rgb(22 22 20 / 26%);
+    --color-bg-surface: var(--paper-card);
+    --color-bg-subtle: #ede6d6;
+    --color-border-default: var(--rule);
+    --color-border-subtle: rgb(22 22 20 / 16%);
+    --color-accent: var(--red);
+    color: var(--ink);
+    background: var(--paper);
+    border-radius: 0;
+    font-family: 'Source Han Serif SC', 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+}
+.treehole[data-hole-theme="broadsheet"] :is(.hole-search-form, .hole-modes, .hole-modes button, .hole-preference-button, .hole-tags > span, .hole-tags > button, .hole-card, .hole-reply, .hole-card blockquote, .hole-section-form input, .hole-settings, .hole-theme-picker, .hole-theme-picker-item, .hole-theme-card, .hole-column-toggle, .hole-inline-image) {
+    border-radius: 0;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-head {
+    position: relative;
+    padding-bottom: 18px;
+    border-bottom: 3px double var(--ink);
+    background: var(--paper-card);
+}
+.treehole[data-hole-theme="broadsheet"] .hole-brand h1 {
+    font-size: calc(24px * var(--hole-text-scale));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-head::after {
+    content: '旦園晨報 · 校內版 · ' attr(data-edition);
+    position: absolute;
+    right: max(20px, calc((100% - 1120px) / 2));
+    bottom: 4px;
+    color: var(--red);
+    font: 600 10px/1 Consolas, monospace;
+    letter-spacing: 0.08em;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-section-bar { background: var(--paper-card); border-bottom: 1px solid var(--rule); }
+.treehole[data-hole-theme="broadsheet"] :is(.hole-feed-layout, .hole-stream) { width: 100%; max-width: 1200px; box-sizing: border-box; margin-inline: auto; }
+.treehole[data-hole-theme="broadsheet"] .hole-stream { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; }
+.treehole[data-hole-theme="broadsheet"] .hole-stream > :is(.hole-tags, .hole-status, [data-news-span="opening"]) { flex: 1 0 100%; }
+.treehole[data-hole-theme="broadsheet"] [data-news-span="wide"] { flex: 2 1 55%; }
+.treehole[data-hole-theme="broadsheet"] [data-news-span="short"] { flex: 1 1 28%; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-fold { min-width: 0; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-viewport { max-height: min(21rem, 48vh); overflow: hidden; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-viewport[data-open="true"] { max-height: none; overflow: visible; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-copy { display: grid; gap: 8px; min-width: 0; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-expand {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; margin-top: 4px;
+    border: 0; background: transparent; color: var(--red); font: inherit; font-size: 13px; cursor: pointer;
+}
+.hole-news-expand svg { width: 13px; height: 13px; transform: rotate(90deg); }
+.hole-news-expand[aria-expanded="true"] svg { transform: rotate(-90deg); }
+.treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="single"] .hole-stream { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
+.treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="single"] .hole-stream > article { flex-basis: 100%; }
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: stretch;
+    gap: 0;
+    border-top: 2px solid var(--ink);
+    border-left: 1px solid var(--rule);
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card {
+    box-sizing: border-box;
+    width: auto;
+    border-top: 0;
+    border-left: 0;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+}
+.treehole[data-hole-theme="broadsheet"] .hole-card {
+    min-height: 0;
+    align-content: start;
+    gap: 10px;
+    padding: 15px 18px;
+    background: var(--paper-card);
+    box-shadow: none;
+    content-visibility: visible;
+    contain-intrinsic-size: auto;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-preview .hole-text,
+.treehole[data-hole-theme="broadsheet"] .hole-reply > span:last-child,
+.treehole[data-hole-theme="broadsheet"] .hole-card blockquote span {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-preview .hole-text { font-size: calc(var(--hole-news-size, 16px) * var(--hole-text-scale)); }
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="lead"] {
+    flex: 1 0 100%;
+    padding: 20px 24px;
+    border-bottom: 2px solid var(--ink);
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="lead"] .hole-text {
+    font-weight: 600;
+    line-height: 1.68;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="lead"][data-news-long="true"] .hole-text {
+    columns: 2;
+    column-gap: 28px;
+    column-rule: 1px solid var(--rule);
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="feature"] {
+    flex: 3 1 51%;
+    padding: 18px 20px;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="feature"] .hole-text {
+    line-height: 1.65;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="standard"] {
+    flex: 2 1 31%;
+    padding: 15px 17px;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="standard"] .hole-text {
+    line-height: 1.6;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="brief"] {
+    flex: 1 1 18%;
+    padding: 12px 13px;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="brief"] .hole-text {
+    line-height: 1.55;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-status { flex: 1 0 100%; }
+.treehole[data-hole-theme="broadsheet"] .hole-rich-editorial { display: block; }
+.treehole[data-hole-theme="broadsheet"] .hole-rich-editorial::after { content: ''; display: block; clear: both; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 4px 0 10px;
+    padding: 5px;
+    border: 1px solid var(--rule);
+    background: light-dark(#f0e9d7, #1c1a16);
+    break-inside: avoid;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-news-figure.is-single[data-wrap="true"] {
+    float: right;
+    width: min(46%, 270px);
+    margin: 2px 0 10px 16px;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-news-figure.is-single[data-wrap="false"] {
+    width: 100%;
+    column-span: all;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-news-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 10px;
+    column-span: all;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-news-gallery > figure { flex: 1 1 125px; min-width: 0; margin: 0; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-figure .hole-inline-image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(210px * var(--hole-text-scale));
+    margin: 0;
+    object-fit: cover;
+    filter: contrast(1.04) saturate(0.84);
+    transition: filter 0.2s ease;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-news-figure:hover .hole-inline-image { filter: none; }
+.treehole[data-hole-theme="broadsheet"] .hole-news-caption {
+    padding-top: 4px;
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: calc(11px * var(--hole-text-scale));
+    line-height: 1.35;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-tags > span, .treehole[data-hole-theme="broadsheet"] .hole-tags > button {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: transparent;
+}
+.treehole[data-hole-theme="broadsheet"] .hole-reply, .treehole[data-hole-theme="broadsheet"] .hole-card blockquote {
+    border-left: 2px solid var(--red);
+    background: light-dark(rgb(22 22 20 / 4%), rgb(255 255 255 / 4%));
+}
+.treehole[data-hole-theme="broadsheet"] .hole-modes { background: transparent; border: 1px solid var(--rule); }
+.treehole[data-hole-theme="broadsheet"] .hole-modes button[aria-pressed="true"] { background: var(--ink); color: var(--paper-card); box-shadow: none; }
+.treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="single"] .hole-feed-items {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 780px;
+    margin: auto;
+    border-left: 0;
+}
+.treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="single"] .hole-feed-items > .hole-card {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    border-right: 0;
+}
+.treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="single"] .hole-feed-items > .hole-card[data-news-tier="lead"] .hole-text {
+    columns: 1;
+}
+@media (min-width: 1060px) {
+    .treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="multi"] .hole-feed-items {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="multi"] .hole-feed-items > .hole-card[data-news-tier="feature"] {
+        grid-column: span 4;
+    }
+    .treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="multi"] .hole-feed-items > .hole-card[data-news-tier="standard"] {
+        grid-column: span 3;
+    }
+    .treehole[data-hole-theme="broadsheet"][data-broadsheet-cols="multi"] .hole-feed-items > .hole-card[data-news-tier="brief"] {
+        grid-column: span 2;
+    }
+}
+@media (max-width: 679px) {
+    .treehole[data-hole-theme="broadsheet"] .hole-stream { grid-template-columns: minmax(0, 1fr); }
+    .treehole[data-hole-theme="broadsheet"] .hole-stream > article { flex-basis: 100%; }
+    .treehole[data-hole-theme="broadsheet"] .hole-feed-items { grid-template-columns: minmax(0, 1fr); }
+    .treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier] { flex-basis: 100%; }
+    .treehole[data-hole-theme="broadsheet"] .hole-feed-items > .hole-card[data-news-tier="lead"] .hole-text { columns: 1; }
+    .treehole[data-hole-theme="broadsheet"] .hole-news-figure.is-single[data-wrap="true"] { float: none; width: 100%; margin: 4px 0 8px; }
+}
+@media (prefers-color-scheme: dark) {
+    .treehole[data-hole-theme="broadsheet"] {
+        --paper: #1b1a17;
+        --paper-card: #24221d;
+        --ink: #ece5d5;
+        --muted: #ada492;
+        --rule: rgb(236 229 213 / 22%);
+        background: var(--paper);
+    }
+}
+
+/* terminal, an authentic Linux CLI shell & pager interface. */
+.treehole[data-hole-theme="terminal"] {
+    display: flex;
+    flex-direction: column;
+    color-scheme: dark;
+    --term-bg: #080c0f;
+    --term-panel: #0d1419;
+    --term-line: #1d3228;
+    --term-green: #ccebd7;
+    --term-bright: #6ee7a4;
+    --term-amber: #f4be5e;
+    --term-cyan: #74cbe8;
+    --color-text-primary: #d8f2e1;
+    --color-text-secondary: #9ac2ad;
+    --color-text-muted: #769c88;
+    --color-text-placeholder: #5f8270;
+    --color-icon: #9ac2ad;
+    --color-bg-surface: #0d1419;
+    --color-bg-subtle: #111c22;
+    --color-bg-hover: #14241e;
+    --color-bg-pressed: #192d25;
+    --color-border-default: #2b4a3a;
+    --color-border-subtle: #1b3126;
+    --color-border-control: #6ee7a4;
+    --color-accent: #6ee7a4;
+    --color-info: #74cbe8;
+    --color-success: #6ee7a4;
+    --color-warning: #f4be5e;
+    --color-danger: #ff7f96;
+    color: var(--term-green);
+    background: var(--term-bg);
+    border-radius: 0;
+    font-family: 'Cascadia Mono', 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', 'Ubuntu Mono', 'Liberation Mono', Consolas, 'Noto Sans Mono CJK SC', 'Sarasa Mono SC', 'Microsoft YaHei UI', monospace;
+    font-variant-numeric: tabular-nums;
+}
+.treehole[data-hole-theme="terminal"] .hole-pane { flex: 1; min-height: 0; }
+.treehole[data-hole-theme="terminal"] :is(button, input, textarea, select) { font-family: inherit; transition: none; border-radius: 0; }
+.treehole[data-hole-theme="terminal"] .hole-scroll { scrollbar-color: #2c4f3d #080c0f; scrollbar-width: thin; }
+.treehole[data-hole-theme="terminal"] .hole-head {
+    gap: 8px;
+    padding: 8px max(16px, calc((100% - 1120px) / 2));
+    border-bottom: 1px solid var(--term-line);
+    background: var(--term-panel);
+}
+.treehole[data-hole-theme="terminal"] .hole-brand { gap: 10px; }
+.treehole[data-hole-theme="terminal"] .hole-brand h1 {
+    font-size: calc(13px * var(--hole-text-scale));
+    font-weight: 600;
+    color: var(--term-bright);
+    white-space: nowrap;
+}
+.treehole[data-hole-theme="terminal"] .hole-search-form {
+    min-width: min(260px, 28vw);
+    padding: 2px 6px;
+    border: 1px solid var(--term-line);
+    border-radius: 0;
+    background: var(--term-bg);
+}
+.treehole[data-hole-theme="terminal"] .hole-search-form::before {
+    content: 'grep -i "';
+    color: var(--term-amber);
+    font-size: calc(12px * var(--hole-text-scale));
+    white-space: nowrap;
+}
+.treehole[data-hole-theme="terminal"] .hole-search-form::after {
+    content: '"';
+    order: 1;
+    color: var(--term-amber);
+    font-size: calc(12px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="terminal"] .hole-search-submit { order: 2; width: auto; height: auto; padding: 0 3px; color: var(--term-bright); font-size: 11px; }
+.treehole[data-hole-theme="terminal"] .hole-search-submit svg { display: none; }
+.treehole[data-hole-theme="terminal"] .hole-search-submit::after { content: '[↵]'; }
+.treehole[data-hole-theme="terminal"] .hole-search-form input { order: 0; color: var(--term-green); font-size: calc(12.5px * var(--hole-text-scale)); }
+.treehole[data-hole-theme="terminal"] .hole-modes {
+    gap: 2px;
+    padding: 0;
+    background: transparent;
+}
+.treehole[data-hole-theme="terminal"] .hole-modes button,
+.treehole[data-hole-theme="terminal"] .hole-preference-button {
+    padding: 3px 7px;
+    border: 1px solid var(--term-line);
+    background: var(--term-bg);
+    color: var(--color-text-secondary);
+    font-size: calc(12px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="terminal"] .hole-modes button[aria-pressed="true"],
+.treehole[data-hole-theme="terminal"] .hole-preference-button[aria-pressed="true"] {
+    border-color: var(--term-bright);
+    background: var(--term-bright);
+    color: var(--term-bg);
+    font-weight: 700;
+    box-shadow: none;
+}
+.treehole[data-hole-theme="terminal"] .hole-head .icon-button {
+    width: auto;
+    height: auto;
+    padding: 3px 6px;
+    border: 1px solid var(--term-line);
+    background: var(--term-bg);
+    color: var(--term-cyan);
+    font-size: calc(12px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="terminal"] .hole-head .icon-button:hover { border-color: var(--term-bright); color: var(--term-bright); }
+.treehole[data-hole-theme="terminal"] .hole-back svg { display: none; }
+.treehole[data-hole-theme="terminal"] .hole-back::after { content: '[:q]'; }
+.treehole[data-hole-theme="terminal"] .hole-section-bar,
+.treehole[data-hole-theme="terminal"] .hole-section-form {
+    padding-inline: max(16px, calc((100% - 1120px) / 2));
+    border-bottom: 1px solid var(--term-line);
+    background: var(--term-bg);
+}
+.treehole[data-hole-theme="terminal"] .hole-sections { counter-reset: section; align-items: center; gap: 10px; }
+.treehole[data-hole-theme="terminal"] .hole-sections::before {
+    content: 'cd';
+    color: var(--term-bright);
+    font-size: calc(12px * var(--hole-text-scale));
+    font-weight: 700;
+}
+.treehole[data-hole-theme="terminal"] .hole-sections button {
+    padding: 6px 2px;
+    border-bottom-width: 1px;
+    color: var(--color-text-secondary);
+    font-size: calc(12.5px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="terminal"] .hole-sections button[aria-pressed="true"] {
+    border-bottom-color: var(--term-bright);
+    color: var(--term-bright);
+}
+.treehole[data-hole-theme="terminal"] .hole-sections > button::before,
+.treehole[data-hole-theme="terminal"] .hole-section-tab .hole-section-select::before {
+    counter-increment: section;
+    content: '[' counter(section) ']/';
+    color: var(--term-amber);
+}
+.treehole[data-hole-theme="terminal"] :is(.hole-section-bar > button, .hole-section-remove) {
+    width: auto;
+    height: auto;
+    padding: 1px 4px;
+    color: var(--term-amber);
+    font-size: 11px;
+}
+.treehole[data-hole-theme="terminal"] :is(.hole-section-bar > button svg, .hole-section-remove svg) { display: none; }
+.treehole[data-hole-theme="terminal"] .hole-section-bar > button::after { content: '[+mkdir]'; }
+.treehole[data-hole-theme="terminal"] .hole-section-remove::after { content: '[x]'; }
+.treehole[data-hole-theme="terminal"] .hole-feed-layout,
+.treehole[data-hole-theme="terminal"] .hole-stream {
+    padding: 8px 16px 22px;
+}
+.treehole[data-hole-theme="terminal"] :is(.hole-feed-items, .hole-stream) { gap: 0; }
+.treehole[data-hole-theme="terminal"] .hole-card {
+    position: relative;
+    gap: 5px;
+    padding: 11px 10px 12px 24px;
+    border: 0;
+    border-bottom: 1px dashed #1c3127;
+    border-radius: 0;
+    background: transparent;
+    text-align: start;
+}
+.treehole[data-hole-theme="terminal"] .hole-preview:hover { background: rgb(110 231 164 / 4%); }
+.treehole[data-hole-theme="terminal"] .hole-card:is(:focus-visible, .is-selected) {
+    outline: 1px solid #3f7c5a;
+    outline-offset: -1px;
+    background: rgb(110 231 164 / 8%);
+}
+.treehole[data-hole-theme="terminal"] .hole-card:focus-visible::before {
+    content: '>';
+    position: absolute;
+    left: 8px;
+    top: 11px;
+    color: var(--term-bright);
+    font-weight: 700;
+}
+.treehole[data-hole-theme="terminal"] .hole-cli-command {
+    order: -1;
+    color: #88b5a0;
+    font-size: calc(12.5px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="terminal"] .hole-cli-command > span { color: var(--term-bright); font-weight: 700; }
+.treehole[data-hole-theme="terminal"] .hole-cli-command b { color: var(--term-amber); font-weight: 600; }
+.treehole[data-hole-theme="terminal"] .hole-cli-record {
+    display: grid; grid-template-columns: minmax(8ch, .8fr) minmax(19ch, 2fr) minmax(8ch, 1fr) minmax(8ch, 1fr);
+    align-items: baseline; gap: 4px 14px; border-block-end: 1px solid var(--term-line); padding: 3px 0 5px;
+}
+.treehole[data-hole-theme="terminal"] .hole-cli-floor { grid-template-columns: 7ch minmax(0, 1fr) auto; }
+.treehole[data-hole-theme="terminal"] .hole-cli-record > span { color: var(--term-cyan); font-weight: 400; overflow-wrap: anywhere; }
+.hole-cli-record i { color: var(--color-text-muted); font-style: normal; }
+.hole-cli-record em { font-style: normal; color: var(--term-amber); }
+.hole-cli-eof { margin: 5px 0; padding-inline-start: 12px; color: var(--color-text-muted); font-size: 11px; }
+.treehole[data-hole-theme="terminal"] .hole-card { border-bottom: 0; border-inline-start: 2px solid var(--term-line); margin-block: 5px; padding: 3px 12px 8px; }
+.treehole[data-hole-theme="terminal"] .hole-card:focus-visible { border-inline-start-color: var(--term-bright); outline: none; }
+.treehole[data-hole-theme="terminal"] .hole-card:focus-visible::before { content: none; }
+.treehole[data-hole-theme="terminal"] .hole-terminal-help { justify-content: flex-start; gap: 10px; padding: 0 8px 0 0; min-height: 27px; }
+.hole-cli-mode { align-self: stretch; display: grid; place-items: center; padding: 2px 10px; color: #07110e; background: var(--term-bright); }
+.hole-cli-path, .hole-terminal-help output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hole-cli-path { color: var(--term-cyan); font: inherit; }
+.hole-terminal-help .hole-cli-cmd-trigger { margin-left: auto; min-width: 28px; }
+@media (max-width: 679px) {
+    .treehole[data-hole-theme="terminal"] .hole-cli-record { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .treehole[data-hole-theme="terminal"] .hole-cli-floor { grid-template-columns: auto 1fr; }
+    .treehole[data-hole-theme="terminal"] .hole-cli-floor > :last-child { grid-column: 1 / -1; }
+    .treehole[data-hole-theme="terminal"] .hole-head { flex-wrap: wrap; }
+    .treehole[data-hole-theme="terminal"] .hole-brand { flex-basis: 100%; }
+}
+.treehole[data-hole-theme="terminal"] .hole-text { font-size: calc(14.5px * var(--hole-text-scale)); line-height: 1.55; }
+.treehole[data-hole-theme="terminal"] .hole-inline-image:not(.hole-local-sticker):not(.hole-local-emoji) {
+    border-radius: 0;
+    border: 1px solid var(--term-line);
+}
+.treehole[data-hole-theme="terminal"] .hole-tags > :is(button, span) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--term-cyan);
+    font-size: calc(12px * var(--hole-tag-scale));
+}
+.treehole[data-hole-theme="terminal"] .hole-tags > *::before { content: '--tag='; color: var(--color-text-muted); }
+.treehole[data-hole-theme="terminal"] .hole-tags > button:is(:hover, .is-interest) { text-decoration: underline; color: var(--term-bright); }
+.treehole[data-hole-theme="terminal"] .hole-meta {
+    justify-content: flex-start;
+    gap: 14px;
+    color: var(--color-text-muted);
+    font-size: calc(12px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="terminal"] .hole-counts > span { gap: 0; }
+.treehole[data-hole-theme="terminal"] .hole-counts svg { display: none; }
+.treehole[data-hole-theme="terminal"] .hole-counts > span:first-child::before { content: 'views='; color: var(--term-amber); }
+.treehole[data-hole-theme="terminal"] .hole-counts > span:last-child::before { content: 'replies='; color: var(--term-amber); }
+.treehole[data-hole-theme="terminal"] :is(.hole-reply, .hole-card blockquote) {
+    margin: 2px 0;
+    padding: 1px 10px;
+    border: 0;
+    border-inline-start: 2px solid #355d47;
+    border-radius: 0;
+    color: var(--color-text-secondary);
+    background: transparent;
+}
+.treehole[data-hole-theme="terminal"] .hole-author { padding: 0; border: 0; font-size: calc(13.5px * var(--hole-text-scale)); }
+.treehole[data-hole-theme="terminal"] .hole-author::before { content: 'uid@'; color: var(--color-text-muted); }
+.treehole[data-hole-theme="terminal"] .hole-author small { border-radius: 0; padding: 0 4px; }
+.treehole[data-hole-theme="terminal"] :is(.hole-author, .hole-author-name)[data-tone="3"] { color: #c3a9eb; }
+.treehole[data-hole-theme="terminal"] .hole-gary-name { color: var(--term-bright) !important; }
+.treehole[data-hole-theme="terminal"] :is(.hole-settings, .hole-theme-picker, .hole-theme-picker-item, .hole-theme-card, .hole-filter-tag, .hole-add-filter-tag input, .hole-blocked-posts, .hole-fieldset) {
+    border-radius: 0;
+}
+.treehole[data-hole-theme="terminal"] .hole-settings { border-left: 1px solid #355d47; box-shadow: none; }
+.treehole[data-hole-theme="terminal"] .hole-theme-picker { border-color: #355d47; box-shadow: 0 8px 24px rgb(0 0 0 / 60%); }
+
+@media (max-width: 680px) {
+    .treehole[data-hole-theme="broadsheet"] .hole-feed-items { grid-template-columns: minmax(0, 1fr); }
 }

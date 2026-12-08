@@ -2,9 +2,11 @@ import {storage as localStorage} from './shared/storage'
 import {useEffect, useRef, useState} from 'react'
 import {treeholeSections, isCustomSection, normalizeSectionName, type SectionChoice, type TreeholeSection} from './shared/treehole-sections'
 import {Icon} from '@host/renderer/src/Icon'
+import {useTreeholeTheme} from './treehole-themes'
 
 const builtins = Object.keys(treeholeSections) as TreeholeSection[]
-const defaultSections: SectionChoice[] = [...builtins]
+const defaultFduNav = 'custom:FduNav' as const
+const defaultSections: SectionChoice[] = [...builtins, defaultFduNav]
 
 function sectionLabel(choice: SectionChoice) {
     if (choice.startsWith('custom:')) return choice.slice('custom:'.length)
@@ -20,41 +22,51 @@ function parseSection(value: string): SectionChoice {
     return value.startsWith('custom:') ? value as `custom:${string}` : `custom:${value}`
 }
 
-function readSections(json: string | null) {
+function readSections(json: string | null, addDefaultFduNav = false) {
     if (!json) return defaultSections
     try {
         const saved = JSON.parse(json)
         if (!Array.isArray(saved)) return defaultSections
         const values = saved.filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
         if (!values.length) return defaultSections
-        // Before v2 only custom names were stored. Keep those names and restore the six defaults.
+        // Legacy storage may contain only custom names, so restore the built-in sections.
         const isCurrentFormat = values.some(value => value.startsWith('custom:') || builtins.includes(value as TreeholeSection))
         const choices: SectionChoice[] = isCurrentFormat
             ? values.map(parseSection)
             : [...defaultSections, ...values.map(value => `custom:${value}` as `custom:${string}`)]
-        return [...defaultSections, ...choices].filter((choice, index, all) => all.findIndex(item => sameSection(item, choice)) === index)
+        const defaults = addDefaultFduNav ? [...builtins, defaultFduNav] : builtins
+        return [...defaults, ...choices].filter((choice, index, all) => all.findIndex(item => sameSection(item, choice)) === index)
     } catch { return defaultSections }
 }
 
 export function TreeholeSections({username, section, select}: {
     username: string; section?: SectionChoice; select: (section?: SectionChoice) => void
 }) {
-    const storageKey = 'fdunav:treehole:sections:v2:' + username
-    const legacyStorageKey = 'fdunav:treehole:sections:v1:' + username
+    const {formatText} = useTreeholeTheme()
+    const storageKey = 'fdunav:treehole:sections:v3:' + username
+    const legacyStorageKey = 'fdunav:treehole:sections:v2:' + username
+    const oldStorageKey = 'fdunav:treehole:sections:v1:' + username
     const [sections, setSections] = useState<SectionChoice[]>(() => {
         const current = localStorage.getItem(storageKey)
-        return readSections(current ?? localStorage.getItem(legacyStorageKey))
+        const legacy = current ?? localStorage.getItem(legacyStorageKey) ?? localStorage.getItem(oldStorageKey)
+        return readSections(legacy, !current)
     })
     const [editing, setEditing] = useState(false)
     const [draft, setDraft] = useState('')
     const [saveError, setSaveError] = useState(false)
+    const [inputError, setInputError] = useState('')
     const nav = useRef<HTMLElement>(null)
     const plus = useRef<HTMLButtonElement>(null)
+    const input = useRef<HTMLInputElement>(null)
     useEffect(() => {
         nav.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'})
     }, [section])
+    useEffect(() => {
+        if (editing) requestAnimationFrame(() => input.current?.focus())
+    }, [editing])
     function finish() {
         setDraft('')
+        setInputError('')
         setEditing(false)
         plus.current?.focus()
     }
@@ -66,7 +78,8 @@ export function TreeholeSections({username, section, select}: {
     function add() {
         const name = draft.trim()
         const key = normalizeSectionName(name)
-        if (!key || key.length > 128) return
+        if (!key) { setInputError('请输入专区名称。'); input.current?.focus(); return }
+        if (key.length > 128) { setInputError('专区名称不能超过 128 个字符。'); input.current?.focus(); return }
         if (key === '全部') {
             select()
             finish()
@@ -76,6 +89,7 @@ export function TreeholeSections({username, section, select}: {
         const choice = builtin ?? (`custom:${name}` as const)
         const existing = sections.find(item => sameSection(item, choice))
         if (!existing) persist([...sections, choice])
+        setInputError('')
         select(existing ?? choice)
         finish()
     }
@@ -85,25 +99,30 @@ export function TreeholeSections({username, section, select}: {
     }
     return <>
         <div className="hole-section-bar">
-            <nav ref={nav} className="hole-sections" aria-label="树洞专区">
-                <button aria-pressed={!section} onClick={() => select()}>全部</button>
+            <nav ref={nav} className="hole-sections" aria-label={formatText('树洞专区')}>
+                <button type="button" aria-pressed={!section} onClick={() => select()}>{formatText('全部')}</button>
                 {sections.map(choice => <span className={'hole-section-tab' + (section === choice ? ' is-active' : '')} key={choice}>
-                    <button className="hole-section-select" title={sectionLabel(choice)} aria-pressed={section === choice}
-                        onClick={() => select(choice)}>{sectionLabel(choice)}</button>
-                    {isCustomSection(choice) && <button className="hole-section-remove icon-button" title={'删除' + sectionLabel(choice)} aria-label={'删除' + sectionLabel(choice)}
+                    <button type="button" className="hole-section-select" title={formatText(sectionLabel(choice))} aria-pressed={section === choice}
+                        onClick={() => select(choice)}>{formatText(sectionLabel(choice))}</button>
+                    {isCustomSection(choice) && <button className="hole-section-remove icon-button" title={formatText('删除' + sectionLabel(choice))} aria-label={formatText('删除' + sectionLabel(choice))}
                         onClick={event => { event.stopPropagation(); remove(choice) }}><Icon name="close"/></button>}
                 </span>)}
             </nav>
-            <button ref={plus} className="icon-button" aria-label="添加专区" title="添加专区" aria-expanded={editing}
-                onClick={() => editing ? finish() : setEditing(true)}><Icon name="plus"/></button>
+            <button type="button" ref={plus} className="icon-button" aria-label={formatText('添加专区')} title={formatText('添加专区')} aria-expanded={editing}
+                onClick={() => { setEditing(value => !value); setDraft(''); setInputError('') }}><Icon name="plus"/></button>
         </div>
-        {editing && <form className="hole-section-form" onSubmit={e => { e.preventDefault(); add() }}
-            onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) finish() }}>
-            <input list="hole-section-options" aria-label="专区名称" placeholder="输入专区名称" autoFocus maxLength={128} value={draft} onChange={e => setDraft(e.target.value)}/>
+        {editing && <div className="hole-section-form"
+            onKeyDown={e => {
+                if (e.nativeEvent.isComposing) return
+                if (e.key === 'Enter') { e.preventDefault(); add() }
+                if (e.key === 'Escape') finish()
+            }}>
+            <input ref={input} list="hole-section-options" aria-label={formatText('专区名称')} placeholder={formatText('输入专区名称')} maxLength={128} value={draft} onChange={e => { setDraft(e.target.value); setInputError('') }}/>
             <datalist id="hole-section-options">{builtins.filter(id => !sections.includes(id)).map(id => <option key={id} value={treeholeSections[id].name}/>)}</datalist>
-            <button className="primary-button" disabled={!draft.trim() || normalizeSectionName(draft).length > 128}>创建</button>
-            <button type="button" className="icon-button" title="取消" aria-label="取消创建" onClick={finish}><Icon name="close"/></button>
-        </form>}
-        {saveError && <p role="alert">专区已创建，本次未能保存到本机。</p>}
+            <button type="button" className="primary-button" onClick={add}>{formatText('创建')}</button>
+            <button type="button" className="icon-button" title={formatText('取消')} aria-label={formatText('取消创建')} onClick={finish}><Icon name="close"/></button>
+            {inputError && <span className="hole-section-error" role="alert">{formatText(inputError)}</span>}
+        </div>}
+        {saveError && <p role="alert">{formatText('专区已创建，本次未能保存到本机。')}</p>}
     </>
 }
