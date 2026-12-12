@@ -42,7 +42,8 @@ function readSections(json: string | null, addDefaultFduNav = false) {
 export function TreeholeSections({username, section, select}: {
     username: string; section?: SectionChoice; select: (section?: SectionChoice) => void
 }) {
-    const {formatText} = useTreeholeTheme()
+    const {formatText, theme} = useTreeholeTheme()
+    const terminal = theme === 'terminal'
     const storageKey = 'fdunav:treehole:sections:v3:' + username
     const legacyStorageKey = 'fdunav:treehole:sections:v2:' + username
     const oldStorageKey = 'fdunav:treehole:sections:v1:' + username
@@ -117,9 +118,10 @@ export function TreeholeSections({username, section, select}: {
                 if (e.key === 'Enter') { e.preventDefault(); add() }
                 if (e.key === 'Escape') finish()
             }}>
-            <input ref={input} list="hole-section-options" aria-label={formatText('专区名称')} placeholder={formatText('输入专区名称')} maxLength={128} value={draft} onChange={e => { setDraft(e.target.value); setInputError('') }}/>
+                {terminal && <span className="hole-shell-prompt" aria-hidden="true">~ $ <b>mkdir</b></span>}
+                <input ref={input} list="hole-section-options" aria-label={formatText('专区名称')} placeholder={terminal ? 'directory' : formatText('输入专区名称')} maxLength={128} value={draft} onChange={e => { setDraft(e.target.value); setInputError('') }}/>
             <datalist id="hole-section-options">{builtins.filter(id => !sections.includes(id)).map(id => <option key={id} value={treeholeSections[id].name}/>)}</datalist>
-            <button type="button" className="primary-button" onClick={add}>{formatText('创建')}</button>
+                <button type="button" className="primary-button" title={formatText('创建')} onClick={add}>{terminal ? '[enter]' : formatText('创建')}</button>
             <button type="button" className="icon-button" title={formatText('取消')} aria-label={formatText('取消创建')} onClick={finish}><Icon name="close"/></button>
             {inputError && <span className="hole-section-error" role="alert">{formatText(inputError)}</span>}
         </div>}

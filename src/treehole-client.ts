@@ -133,7 +133,7 @@ function publicRaster(body: unknown, contentType: string): string | null {
     return mime ? 'data:image/' + mime + ';base64,' + body : null
 }
 
-export function createTreeholeClient(client: PluginClient): ForumReads & Pick<TreeholeResearchAPI, 'fillSearchCounts'> {
+export function createTreeholeClient(client: PluginClient, decode?: (data: string) => Promise<void>): ForumReads & Pick<TreeholeResearchAPI, 'fillSearchCounts'> {
     // Some SDK versions omit these operations from their TypeScript declarations.
     const call = client.call.bind(client) as unknown as <K extends keyof ForumReads>(
         operation: `research.${K}`, ...args: Parameters<ForumReads[K]>
@@ -156,13 +156,19 @@ export function createTreeholeClient(client: PluginClient): ForumReads & Pick<Tr
         if (client.net && (asset.hostname === 'image.fduhole.com' || asset.hostname === 'static.fduhole.com')) {
             try {
                 const result = await viaNet(false)
-                if (result.ok) return result
+                if (result.ok) {
+                    await decode?.(result.data)
+                    return result
+                }
             } catch (e) { publicNetworkDenied = e instanceof Error && e.message.includes('目标网络未获准') }
             if (!publicNetworkDenied && asset.hostname === 'image.fduhole.com') {
                 try {
                     const res = await client.net.fetch({url, responseType: 'base64'})
                     const data = res.ok && publicRaster(res.body, res.headers['content-type'] ?? '')
-                    if (data) return {ok: true, data}
+                    if (data) {
+                        await decode?.(data)
+                        return {ok: true, data}
+                    }
                 } catch { /* Continue with the host image reader. */ }
             }
         }
@@ -172,11 +178,17 @@ export function createTreeholeClient(client: PluginClient): ForumReads & Pick<Tr
             if (!result.ok && publicNetworkDenied && result.error.includes('图片类型无法识别')) {
                 return {ok: false, error: '公开图床请求未获准；宿主图片接口返回：' + result.error}
             }
-            if (result.ok || !client.net || result.error !== unavailable) return result
+            if (result.ok) {
+                await decode?.(result.data)
+                return result
+            }
+            if (!client.net || result.error !== unavailable) return result
         } catch (error) {
             if (!client.net || !(error instanceof Error) || error.message !== unavailable) throw error
         }
-        return viaNet(true)
+        const result = await viaNet(true)
+        if (result.ok) await decode?.(result.data)
+        return result
     }
 
     // The host allows eight outstanding resource requests per plugin. Leave slots for feed reads.

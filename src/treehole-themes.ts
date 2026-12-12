@@ -3,21 +3,6 @@ import type {ReactNode} from 'react'
 
 export type TreeholeThemeId = 'default' | 'guji' | 'broadsheet' | 'terminal'
 export type BroadsheetTier = 'lead' | 'feature' | 'standard' | 'brief'
-export type GujiPaperId = 'xuan' | 'candle' | 'qing'
-
-export const gujiPapers: ReadonlyArray<{id: GujiPaperId; label: string}> = [
-    {id: 'xuan', label: '竹宣'},
-    {id: 'candle', label: '燭影'},
-    {id: 'qing', label: '竹箋'},
-]
-
-const gujiPaperIds = new Set<GujiPaperId>(gujiPapers.map(paper => paper.id))
-
-export function readGujiPaper(raw: string | null): GujiPaperId {
-    return raw && gujiPaperIds.has(raw as GujiPaperId) ? raw as GujiPaperId : 'xuan'
-}
-
-export const gujiPaperStorageKey = (username: string) => 'fdunav:treehole:guji-paper:v1:' + username
 
 export interface TreeholeThemeMeta {
     id: TreeholeThemeId
@@ -26,10 +11,10 @@ export interface TreeholeThemeMeta {
 }
 
 export const treeholeThemes: readonly TreeholeThemeMeta[] = [
-    {id: 'default', name: '默认素净', swatches: ['#f8fafc', '#e8edf2', '#4b5563', '#2563eb']},
-    {id: 'guji', name: '线装古籍', swatches: ['#efe2c4', '#d9c9a6', '#261b12', '#9b2c25']},
-    {id: 'broadsheet', name: '旦园晨报', swatches: ['#f4efe4', '#faf6ec', '#161614', '#b3261e']},
-    {id: 'terminal', name: '日月光华', swatches: ['#080c0f', '#0d1419', '#6ee7a4', '#f4be5e']},
+    {id: 'default', name: '默认', swatches: ['#f8fafc', '#e8edf2', '#4b5563', '#2563eb']},
+    {id: 'guji', name: '古籍', swatches: ['#e6d3aa', '#2d1e17', '#24170f', '#9f221a']},
+    {id: 'broadsheet', name: '日报', swatches: ['#faf9f5', '#625f58', '#23221f', '#a62c22']},
+    {id: 'terminal', name: '终端', swatches: ['#0c1010', '#69e3a5', '#74cbe8', '#f4c57a']},
 ]
 
 export const defaultTheme: TreeholeThemeId = 'default'
@@ -56,10 +41,21 @@ export function assignBroadsheetTiers<T extends {id: number; views: number | nul
         posts.forEach((post, index) => tiers.set(post.id, index === 0 ? 'lead' : index % 3 === 1 ? 'feature' : 'standard'))
         return tiers
     }
+    const counts = new Map<number, number>()
+    for (const post of posts) {
+        const views = post.views ?? 0
+        counts.set(views, (counts.get(views) ?? 0) + 1)
+    }
+    const higherCount = new Map<number, number>()
+    let preceding = 0
+    for (const views of [...counts.keys()].sort((a, b) => b - a)) {
+        higherCount.set(views, preceding)
+        preceding += counts.get(views)!
+    }
     const denom = Math.max(1, posts.length - 1)
     let hasLead = false
     for (const post of posts) {
-        const higher = posts.reduce((count, candidate) => (candidate.views ?? 0) > (post.views ?? 0) ? count + 1 : count, 0)
+        const higher = higherCount.get(post.views ?? 0)!
         const rank = higher / denom
         if (higher === 0 && !hasLead) {
             tiers.set(post.id, 'lead')

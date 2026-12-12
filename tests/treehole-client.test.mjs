@@ -4,6 +4,18 @@ import {createTreeholeClient} from '../src/treehole-client.ts'
 import {emptyPreferences, loadFeedBatch} from '../src/treehole-recommendations.ts'
 
 const ok = data => ({ok: true, data})
+test('an undecodable public data URL still falls back to the host for the same URL', async () => {
+    const url = 'https://image.fduhole.com/photo.jpg'
+    const fallback = 'data:image/jpeg;base64,fixture'
+    const calls = []
+    const api = createTreeholeClient({
+        net: {fetch: async ({responseType}) => responseType === 'dataUrl'
+            ? {ok:true, body:'data:image/png;base64,AAAA'} : {ok:false}},
+        call: async (name, src) => { calls.push([name, src]); return ok(fallback) }
+    }, async data => { if (data !== fallback) throw Error('decode failed') })
+    assert.deepEqual(await api.image(url), ok(fallback))
+    assert.deepEqual(calls, [['research.image', url]])
+})
 test('a private-network denial is not retried as a public byte request, and both failures are reported', async () => {
     const types = []
     const api = createTreeholeClient({net:{fetch:async req => {

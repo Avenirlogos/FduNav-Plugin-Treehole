@@ -1,9 +1,9 @@
 {
   "name": "fdunav-plugin-treehole",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "type": "module",
-  "description": "FduNav 树洞推荐插件。",
+  "description": "FduNav Desktop 树洞插件：本地推荐、关键词搜索、标签翻页和四种阅读主题。",
   "scripts": {
     "build": "node scripts/build.mjs",
     "package": "npm run build && node scripts/package.mjs"

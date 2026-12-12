@@ -154,7 +154,7 @@ function hkPunctuation(text: string): string {
         .replace(/(?<=[\p{Script=Han}」』》])\.(?=\s|$|[\p{Script=Han}」』])/gu, '。')
 }
 
-export function toGujiText(input: string): string {
+export function toGujiText(input: string, keepNumbers = false): string {
     if (!input) return input
     const urls: string[] = []
     const tokenMap = new Map<string, string>()
@@ -165,7 +165,8 @@ export function toGujiText(input: string): string {
         tokenMap.set(key, url)
         return token
     })
-    const converted = hkPunctuation(replaceArabicNumbers(toTraditional(masked)).replace(/裡/g, '裏'))
+    const traditionalText = toTraditional(masked).replace(/裡/g, '裏')
+    const converted = hkPunctuation(keepNumbers ? traditionalText : replaceArabicNumbers(traditionalText))
     if (!urls.length) return converted
     return converted.replace(/\uE000URL([A-Z]+)\uE001/g, (_, key) => tokenMap.get(key) ?? '')
 }

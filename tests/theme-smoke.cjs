@@ -24,7 +24,7 @@ function host(id, origin, saved) {
     const jpeg = canvas.toDataURL('image/jpeg').split(',')[1]
     const html = '<picture><source srcset="' + publicUrl + 'photo.md.png?size=2 2x"><img alt="备选图" src="' + url + 'missing.jpg"></picture>'
     const text = [
-        '《图书馆》的灯几点熄？',
+        '《图书馆》22:30 熄灯吗？',
         '上课的笔记放在这里，欢迎补充。今天整理了线性代数与微观经济学的高频考点，尤其需要注意期中之后的推导题与历年真题里的常见陷阱。',
         '今天在光华楼看到了久违的晴天，风吹过草坪的时候整个人都静下来了。其实大学四年里有很多不起眼的傍晚，后来回想起来却比任何宏大的时刻都更闪亮。祝大家期末周一切顺利，按时吃饭、早点休息，别被焦虑推着跑。'
     ]
@@ -65,6 +65,9 @@ function host(id, origin, saved) {
             result = args[0] === null ? ok({items, next:dates[0]}) : n === 4
                 ? ok({items:[{...items[0], id:60, created:dates[4], first:floor(0,'旧卷正文'), last:null}], next:null})
                 : ok({items:[],next:dates[n+1]})
+        } else if (name === 'research.posts' && window.freshPost) {
+            window.freshReads++
+            result = ok({items: [{...items[1], id: 801, created: new Date().toISOString(), first: floor(0, '刷新测试')}, ...items], next: null})
         } else if (name === 'research.posts') result = ok({items, next: null})
         else if (name === 'research.searchCandidates') result = ok({items: items.map(post => ({...post, last: null, views: 0, replies: 0})), next: null})
         else if (name === 'research.floors') {
@@ -144,13 +147,15 @@ async function main() {
     const gujiCheck = await run(`(() => {
         const cards = [...pane().querySelectorAll('.hole-card')];
         const widths = cards.map(c => Math.round(c.getBoundingClientRect().width));
-        const text = pane().innerText;
+        const text = [...pane().querySelectorAll('.hole-meta, .hole-guji-step')].map(e=>e.textContent).join('');
         const digits = text.match(/[0-9]/g) || [];
         const font = getComputedStyle(card().querySelector('.hole-text')).fontFamily;
         return {widths, uniqueWidths: new Set(widths).size, digits, font, sample: cards[0].innerText.replace(/\\s+/g, ' ').slice(0, 80)};
     })()`)
     console.log('guji check', gujiCheck)
-    assert.deepEqual(gujiCheck.digits, [], 'guji feed should replace Arabic digits: ' + JSON.stringify(gujiCheck))
+    assert.deepEqual(gujiCheck.digits, [], 'metadata should use financial numerals')
+    assert.ok(await run("pane().innerText.includes('22:30')"))
+    assert.ok(await run("!$('.hole-guji-paper-toggle')"))
     assert.ok(gujiCheck.uniqueWidths >= 2, 'guji cards should vary in width by content: ' + JSON.stringify(gujiCheck.widths))
     assert.match(gujiCheck.font, /^"?STXingkai/i)
     assert.ok(await run("parseFloat(getComputedStyle(card().querySelector('.hole-text')).fontSize) >= 23"))
@@ -192,10 +197,26 @@ async function main() {
     await run("click('.hole-image-error')")
     await until("['重试图','表情','dx_roll'].every(alt => document.querySelector('img[alt=' + alt + ']')?.naturalWidth > 0)")
     await screenshot('guji-feed')
+    await run("click('.hole-theme-control > button')")
+    await until("$('.hole-theme-picker')")
+    await screenshot('guji-picker')
+    assert.ok(await run(`(() => {
+        const button = $('.hole-theme-control > button').getBoundingClientRect(), menu = $('.hole-theme-picker').getBoundingClientRect()
+        return menu.right <= button.left && button.left - menu.right < 16 && button.top < menu.bottom && button.bottom > menu.top
+    })()`))
+    await run("key('Escape')")
+    await until("!$('.hole-theme-picker')")
     assert.equal(await run("!!pane().querySelector('.hole-feed-head')"), true)
     for (const index of [0, 2, 3]) {
         await skin(index)
-        if (index === 3) await screenshot('terminal-feed')
+        const theme = await run("$('.treehole').dataset.holeTheme")
+        win.setContentSize(390, 720)
+        await until("innerWidth === 390")
+        await screenshot(theme + '-narrow')
+        assert.ok(await run("[pane(), pane().querySelector('.hole-head'), pane().querySelector('.hole-scroll')].every(e=>e.scrollWidth<=e.clientWidth+1)"), theme + ' narrow viewport overflow')
+        win.setContentSize(1040, 660)
+        await until("innerWidth === 1040")
+        if (index !== 2) await screenshot(theme + '-feed')
         if (index === 0) {
             await run("card().click()")
             await until("pane().querySelector('img[alt=同楼详情图]')?.naturalWidth === 48")
@@ -206,15 +227,18 @@ async function main() {
                 const lead = pane().querySelector('.hole-card[data-news-tier="lead"]');
                 const brief = pane().querySelector('.hole-card[data-news-tier="brief"]');
                 const figure = pane().querySelector('.hole-news-figure');
-                const caption = pane().querySelector('.hole-news-caption')?.textContent || '';
+                const caption = pane().querySelector('figcaption, .hole-news-caption');
                 const tiers = [...pane().querySelectorAll('.hole-card')].map(c => c.dataset.newsTier);
-                return {leadW: lead?.getBoundingClientRect().width || 0, briefW: brief?.getBoundingClientRect().width || 0, hasFigure: !!figure, caption, tiers};
+                return {leadW: lead?.getBoundingClientRect().width || 0, briefW: brief?.getBoundingClientRect().width || 0, alt: figure?.querySelector('img')?.alt, caption: !!caption, tiers};
             })()`)
             console.log('broadsheet check', newsCheck)
-            assert.ok(newsCheck.hasFigure && newsCheck.caption.includes('图'), 'broadsheet should render newspaper figures')
+            assert.equal(newsCheck.alt, '备选图')
+            assert.equal(newsCheck.caption, false)
             assert.equal(await run("!!pane().querySelector('.hole-news-kicker')"), false)
             const sizes = await run("[...pane().querySelectorAll('.hole-preview')].map(c => [Number(c.querySelector('.hole-counts > span').textContent),parseFloat(getComputedStyle(c.querySelector('.hole-text')).fontSize)]).sort((a,b)=>a[0]-b[0])")
-            assert.ok(sizes.every((item,i)=>i===0 || item[1]>sizes[i-1][1]), JSON.stringify(sizes))
+            const fontFor = views => sizes.find(([n]) => n === views)[1]
+            assert.ok(fontFor(51) > fontFor(49) * 1.5, 'short posts should get larger type')
+            assert.ok(fontFor(68) > fontFor(56), 'heat matters for equal copy length')
             assert.ok(newsCheck.leadW > newsCheck.briefW * 1.5, 'lead story should span wider than brief: ' + JSON.stringify(newsCheck))
             assert.ok(await run(`(() => {
                 const rects = [...pane().querySelectorAll('.hole-preview')].map(c => c.getBoundingClientRect());
@@ -238,9 +262,16 @@ async function main() {
             await screenshot('broadsheet-feed')
             await run("card().click()")
             await until("pane().querySelector('[data-news-span=wide]')")
-            assert.ok(await run("pane().querySelector('[data-news-span=opening]').clientWidth > pane().querySelector('[data-news-span=short]').clientWidth * 1.5"))
+            assert.equal(await run("pane().querySelector('figcaption, .hole-news-caption')"), null)
+            assert.ok(await run("pane().querySelector('[data-news-span=opening]').clientWidth > pane().querySelector('[data-news-span=short]:not(:has(.hole-news-gallery))').clientWidth * 1.5"))
+            assert.ok(await run("pane().querySelector('[data-news-span=short]:has(.hole-news-gallery) img').naturalWidth > 0"))
             await toggleFold()
             await screenshot('broadsheet-thread')
+            assert.ok(await run(`(() => {
+                const img = pane().querySelector('[data-copy-size=photo] img')
+                const r = img.getBoundingClientRect()
+                return r.width >= 40 && r.height >= 24 && document.elementFromPoint(r.left+r.width/2,r.top+r.height/2) === img
+            })()`), 'the image-only response must be visible and clickable')
             await run("pane().querySelector('.hole-back').click()")
         }
         await run("click('img[alt=重试图]')")
@@ -254,6 +285,12 @@ async function main() {
     assert.match(await run("getComputedStyle(card().querySelector('.hole-text')).fontFamily"), /^"?Cascadia Mono"?/)
     assert.equal(await run("card().querySelector('.hole-cli-record b').textContent"), '#800')
     assert.equal(await run("$('.hole-cli-mode').textContent"), 'NORMAL')
+    await run("click('.hole-section-bar > button')")
+    await until("$('.hole-shell-prompt')")
+    await screenshot('terminal-mkdir')
+    assert.equal(await run("$('.hole-section-form .primary-button').textContent"), '[enter]')
+    await run("key('Escape')")
+    await until("!$('.hole-section-form')")
     await run("key(':')")
     await until("$('.hole-cli-cmdline input')")
     await run(`(() => {
@@ -263,8 +300,18 @@ async function main() {
         inp.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
     })()`)
     await until("$('.hole-settings')")
-    await run("click('.hole-settings button[aria-label=\"关闭设置\"]')")
+    await screenshot('terminal-settings')
+    await run("click('.hole-settings-head-actions button:first-child')")
+    await until("$('.hole-monitor')")
+    await screenshot('terminal-monitor')
+    await run("click('.hole-monitor header button'); click('.hole-settings-button')")
+    await until("$('.hole-settings')")
+    await run("key('Escape')")
     await until("!$('.hole-settings')")
+    await run("key('/')")
+    await until("document.activeElement.matches('.hole-search-form input')")
+    await run("key('Escape')")
+    await until("!document.activeElement.matches('input')")
     await run("key('j'); key('Enter')")
     await until("pane().querySelector('.hole-floor-card .hole-cli-command')")
     assert.equal(await run("$('.hole-cli-mode').textContent"), 'PAGER')
@@ -273,6 +320,17 @@ async function main() {
     await run("key('j')")
     assert.ok(await run("pane().contains(document.activeElement) && document.activeElement.matches('.hole-floor-card')"))
     await run("key('q')")
+    await until("pane().querySelector('.hole-feed-head')")
+    await win.webContents.executeJavaScript("window.freshPost = true; window.freshReads = 0")
+    await run("pane().querySelector('.hole-scroll').scrollTop = 300; key('r')")
+    await until("pane().textContent.includes('#801') && pane().textContent.includes('#800')")
+    assert.equal(await win.webContents.executeJavaScript('window.freshReads'), 1)
+    assert.equal(await run("pane().querySelector('.hole-scroll').scrollTop"), 0)
+    await run("click('.hole-modes button:nth-child(2)')")
+    await until("card()?.querySelector('.hole-cli-record b').textContent === '#801'")
+    await run("click('.hole-modes button:first-child')")
+    await until("card() && !$('.hole-feed-head > button:last-child').disabled")
+    await win.webContents.executeJavaScript("window.freshPost = false")
     await skin(1)
     await win.webContents.executeJavaScript("window.tagPaging = true")
     await run("$('.hole-feed-head > button:last-child').click()")
@@ -318,11 +376,13 @@ async function main() {
     assert.equal(await vertical('.hole-settings .hole-theme-card'),'vertical-rl')
     assert.ok(await run("[...document.querySelectorAll('.hole-theme-card')].every(b=>b.textContent===b.querySelector('strong').textContent)"))
     await screenshot('guji-settings-narrow')
+    assert.ok(await run("$('.hole-settings').scrollWidth <= $('.hole-settings').clientWidth + 1"), 'narrow settings should fit without horizontal scrolling')
     await run("Array.from($('.hole-settings').querySelectorAll('label')).find(l => l.textContent.includes('Gary')).querySelector('input').click(); $('.hole-settings button[aria-label=關閉設置]').click()")
     await until("!$('.hole-settings')")
     await run("card().click()")
     await until("floorAt(5)")
     assert.deepEqual(await marks(), [['唱',['Gary','洞主']],['參階唱',['Gary','洞主']],['伍階和',['Gary']]])
+    await screenshot('guji-english-seal')
     await checkSeals()
     assert.deepEqual(await run("window.violations"), [])
     assert.deepEqual(violations, [])

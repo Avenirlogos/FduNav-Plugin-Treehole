@@ -1,5 +1,5 @@
 import {storage as localStorage} from './shared/storage'
-import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react'
+import {useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState} from 'react'
 import type {Result} from '@host/shared/accounts'
 import type {ForumFloor, ForumPage, ForumPost} from './shared/treehole'
 import type {SectionChoice} from './shared/treehole-sections'
@@ -10,11 +10,10 @@ import {TreeholeMonitor} from './TreeholeMonitor'
 import {emptyHistory, readHistory} from './treehole-topics'
 import {emptyPreferences, loadFeedBatch, readPreferences,
     type FeedCursor, type FeedMode, type ForumPreferences} from './treehole-recommendations'
-import {localEmojiFromImage, splitLocalEmojis} from './treehole-emojis'
-import {localStickerFromImage, splitLocalStickers} from './treehole-stickers'
-import type {TreeholeResearchAPI} from './treehole-local-score'
+import {ImageLightbox, ImageViewerContext, richParts, RichText} from './TreeholeContent'
+import {api, knownPosts, resetFeedCache} from './treehole-session'
 import {emptyFilters, postMatchesFilters, readFilters, type TreeholeFilters} from './treehole-filters'
-import {TreeholeThemeContext, assignBroadsheetTiers, broadsheetFontSize, gujiPaperStorageKey, gujiPapers, readGujiPaper, treeholeThemes, readTheme, themeStorageKey, type BroadsheetTier, type GujiPaperId, type TreeholeThemeId, useTreeholeTheme} from './treehole-themes'
+import {TreeholeThemeContext, assignBroadsheetTiers, broadsheetFontSize, treeholeThemes, readTheme, themeStorageKey, type BroadsheetTier, type TreeholeThemeId, useTreeholeTheme} from './treehole-themes'
 import {gujiFloorLabel, toGujiText} from './treehole-s2t'
 import {gujiTime} from './treehole-time'
 import {gujiFace, GujiProse, GujiSeal} from './GujiPrint'
@@ -22,6 +21,9 @@ import {NewsFold} from './NewsFold'
 import {readTagPage, type TagCursor} from './treehole-tag-pages'
 import {treeholeSections, type TreeholeSection} from './shared/treehole-sections'
 import './styles/treehole.css'
+import './styles/guji.css'
+import './styles/broadsheet.css'
+import './styles/terminal.css'
 function usePages<T extends {id: number}, C>(initial: C, fetchPage: (cursor: C, signal: AbortSignal) => Promise<Result<ForumPage<T, C>>>) {
     const [items, setItems] = useState<T[]>([])
     const [next, setNext] = useState<C | null>(null)
@@ -72,38 +74,6 @@ function itemsHavePostShape(items: unknown[]): items is ForumPost[] {
         'id' in item && 'tags' in item && 'first' in item))
 }
 
-const researchPageCache = new Map<string, {expires: number; value: Promise<unknown>}>()
-let cachedResearchSource: TreeholeResearchAPI | undefined
-let cachedResearchApi: TreeholeResearchAPI | undefined
-
-function cachedResearch<T>(key: string, request: () => Promise<T>) {
-    const current = researchPageCache.get(key)
-    if (current && current.expires > Date.now()) return current.value as Promise<T>
-    const value = request()
-    researchPageCache.set(key, {expires: Date.now() + 20_000, value})
-    value.catch(() => { if (researchPageCache.get(key)?.value === value) researchPageCache.delete(key) })
-    return value
-}
-
-function api(): TreeholeResearchAPI {
-    const research = window.research as TreeholeResearchAPI | undefined
-    if (!research?.posts || !research.searchCandidates) throw new Error('树洞服务未就绪，请重新启动 FduNav。')
-    if (cachedResearchSource === research && cachedResearchApi) return cachedResearchApi
-    researchPageCache.clear()
-    imageCache.clear()
-    knownPosts.clear()
-    cachedResearchSource = research
-    cachedResearchApi = {
-        ...research,
-        posts: before => cachedResearch(`posts:${before ?? ''}`, () => research.posts(before)),
-        searchCandidates: (query, accurate, offset, endTime) => cachedResearch(
-            `search:${JSON.stringify([query, accurate, offset, endTime])}`,
-            () => research.searchCandidates(query, accurate, offset, endTime)),
-        floors: (id, offset) => cachedResearch(`floors:${id}:${offset}`, () => research.floors(id, offset))
-    }
-    return cachedResearchApi!
-}
-
 function When({time}: {time: string}) {
     const {formatText, theme} = useTreeholeTheme()
     const date = new Date(time)
@@ -116,246 +86,8 @@ function When({time}: {time: string}) {
     return <time dateTime={time} title={formatText(date.toLocaleString('zh-CN'))}>{formatText(label)}</time>
 }
 
-type RichPart = {kind: 'text'; value: string} | {kind: 'image'; src: string; alternatives?: string[]; alt: string; variant: 'emoji' | 'sticker' | 'image'}
-const imageCache = new Map<string, Promise<string>>()
-const knownPosts = new Map<number, ForumPost>()
-const ImageViewerContext = createContext<(source: string, alt: string) => void>(() => {})
-
 function rememberPosts(posts: ForumPost[]) {
     for (const post of posts) knownPosts.set(post.id, post)
-}
-
-function safeImageUrl(value: string) {
-    const input = value.trim().replace(/&amp;/g, '&')
-    if (input.startsWith('data:image/')) return input
-    try {
-        const url = new URL(input, 'https://forum.fduhole.com')
-        const allowedHost = url.hostname === 'fduhole.com' || url.hostname.endsWith('.fduhole.com')
-        if (url.protocol === 'http:' && allowedHost) url.protocol = 'https:'
-        if (url.protocol !== 'https:' || !allowedHost || url.username || url.password || url.port) return null
-        return url.href
-    } catch { return null }
-}
-
-function richParts(text: string) {
-    const root = document.createElement('template')
-    root.innerHTML = text
-    const parts: RichPart[] = []
-    const addPhoto = (values: string[], alt: string) => {
-        const sources = new Set(values.map(safeImageUrl).filter((src): src is string => !!src))
-        for (const src of [...sources]) {
-            if (!src.startsWith('https://image.fduhole.com/')) continue
-            const url = new URL(src)
-            const file = /^(.*?)(?:\.(md|th))?(\.(?:png|jpe?g|gif|webp|avif))$/i.exec(url.pathname)
-            if (file) for (const suffix of ['', '.md', '.th']) {
-                url.pathname = file[1] + suffix + file[3]
-                sources.add(url.href)
-            }
-        }
-        const [src, ...alternatives] = sources
-        if (src) parts.push({kind: 'image', src, alternatives, alt, variant: 'image'})
-        return !!src
-    }
-    const addPlainText = (value: string) => {
-        for (const token of splitLocalStickers(value)) {
-            if (token.source) {
-                parts.push({kind: 'image', src: token.source, alt: token.alt || '表情包', variant: 'sticker'})
-            } else if (token.text) {
-                for (const part of splitLocalEmojis(token.text)) {
-                    if (part.source) parts.push({kind: 'image', src: part.source, alt: '表情', variant: 'emoji'})
-                    else if (part.text) parts.push({kind: 'text', value: part.text})
-                }
-            }
-        }
-    }
-    const addText = (value: string) => {
-        if (!value) return
-        const pattern = /(\[)?!\[([^\]]*)\]\(((?:[^\s()]|\([^()\s]*\))+)(?:\s+["'][^)]*?["'])?\)(?:\]\(((?:[^\s()]|\([^()\s]*\))+)\))?/g
-        let cursor = 0
-        for (const match of value.matchAll(pattern)) {
-            const start = match.index ?? 0
-            if (start > cursor) addPlainText(value.slice(cursor, start))
-            const [, , alt, src, linked] = match
-            const sticker = localStickerFromImage(alt, src)
-            if (sticker) {
-                parts.push({kind: 'image', src: sticker.source, alt: alt || sticker.id, variant: 'sticker'})
-            } else {
-                const local = localEmojiFromImage(alt, src)
-                if (local) parts.push({kind: 'image', src: local, alt: alt || '表情', variant: 'emoji'})
-                else if (!addPhoto(linked && /\.(?:png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(linked) ? [src, linked] : [src], alt || '图片')) parts.push({kind: 'text', value: match[0]})
-            }
-            cursor = start + match[0].length
-        }
-        if (cursor < value.length) addPlainText(value.slice(cursor))
-    }
-    const walk = (node: Node) => {
-        if (node.nodeType === Node.TEXT_NODE) { addText(node.textContent ?? ''); return }
-        if (!(node instanceof HTMLElement)) return
-        if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return
-        if (node.tagName === 'IMG') {
-            const rawSources = [
-                node.getAttribute('data-original'), node.getAttribute('data-src'), node.getAttribute('data-lazy-src'),
-                node.getAttribute('data-url'), node.getAttribute('src')
-            ].filter((value): value is string => Boolean(value))
-            const alt = node.getAttribute('alt') || node.getAttribute('title') || '图片'
-            const linked = node.closest('a[href]')?.getAttribute('href')
-            if (linked && /\.(?:png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(linked)) rawSources.push(linked)
-            for (const element of [node, ...node.closest('picture')?.querySelectorAll('source') ?? []]) {
-                const set = element.getAttribute('data-srcset') || element.getAttribute('srcset') || ''
-                for (const entry of set.split(/,\s*(?=(?:https?:)?\/)/i)) {
-                    const src = entry.trim().split(/\s+/)[0]
-                    if (src && !src.startsWith('data:')) rawSources.push(src)
-                }
-            }
-            const sticker = localStickerFromImage(alt, ...rawSources)
-            if (sticker) {
-                parts.push({kind: 'image', src: sticker.source, alt: alt || sticker.id, variant: 'sticker'})
-                return
-            }
-            const local = rawSources.map(raw => localEmojiFromImage(alt, raw)).find(Boolean) ?? localEmojiFromImage(alt, '')
-            if (local) {
-                parts.push({kind: 'image', src: local, alt, variant: 'emoji'})
-                return
-            }
-            const real = rawSources.filter(s => !s.startsWith('data:'))
-            addPhoto(real.some(s => safeImageUrl(s)) ? real : rawSources, alt)
-            return
-        }
-        if (node.tagName === 'BR') { parts.push({kind: 'text', value: '\n'}); return }
-        for (const child of node.childNodes) walk(child)
-        if (/^(P|DIV|LI|BLOCKQUOTE|TR|H[1-6])$/.test(node.tagName)) parts.push({kind: 'text', value: '\n'})
-    }
-    for (const child of root.content.childNodes) walk(child)
-    while (parts.at(-1)?.kind === 'text') {
-        const tail = parts.at(-1)
-        if (!tail || tail.kind !== 'text' || tail.value) break
-        parts.pop()
-    }
-    return parts
-}
-
-function loadTreeholeImage(source: string) {
-    const cached = imageCache.get(source)
-    if (cached) return cached
-    const loading = api().image(source).then(async result => {
-        if (!result.ok) throw new Error(result.error)
-        if (typeof result.data !== 'string' || !result.data.startsWith('data:image/')) throw new Error('宿主未返回图片数据。')
-        const probe = new Image()
-        probe.src = result.data
-        try { await probe.decode() } catch { throw new Error('无法解码图片。') }
-        return result.data
-    })
-    loading.catch(() => { if (imageCache.get(source) === loading) imageCache.delete(source) })
-    imageCache.set(source, loading)
-    return loading
-}
-
-function TreeholeImage({source, alternatives, alt, variant}: {source: string; alternatives?: string[]; alt: string; variant: 'emoji' | 'sticker' | 'image'}) {
-    const {formatText} = useTreeholeTheme()
-    const openImage = useContext(ImageViewerContext)
-    const [attempt, setAttempt] = useState(0)
-    const [resolved, setResolved] = useState('')
-    const [error, setError] = useState('')
-    const local = variant !== 'image'
-    const src = local ? source : resolved
-    useEffect(() => {
-        if (local) return
-        let active = true
-        const candidates = [source, ...alternatives ?? []]
-        // Prefer the same decoded rendition that worked in another view.
-        const ordered = [...candidates.filter(s => imageCache.has(s)), ...candidates.filter(s => !imageCache.has(s))]
-        void (async () => {
-            let reason = '图片读取失败。'
-            for (const candidate of ordered) {
-                if (!active) return
-                try {
-                    let value: string
-                    if (candidate.startsWith('data:image/')) {
-                        const img = new Image(); img.src = candidate; await img.decode()
-                        value = candidate
-                    } else value = await loadTreeholeImage(candidate)
-                    if (active) setResolved(value)
-                    return
-                } catch (e) {
-                    if (e instanceof Error && (candidate === source || !reason.includes('图片类型无法识别'))) reason = e.message
-                }
-            }
-            if (active) setError(reason)
-        })()
-        return () => { active = false }
-    }, [attempt, source, alternatives, local])
-    if (error) return <button type="button" className="hole-image-error" title={formatText(error) + (source.startsWith('https:') ? '\n' + source.split(/[?#]/)[0] : '')} onClick={event => {
-        event.stopPropagation(); setError(''); setResolved(''); setAttempt(value => value + 1)
-    }}>{formatText(error.includes('图片类型无法识别') ? '宿主未识别图片格式，点击重试' : alt + '加载失败，点击重试')}</button>
-    if (!src) return <span className="hole-image-placeholder" role="status" aria-label={formatText('正在加载图片')}/>
-    const className = 'hole-inline-image hole-image-trigger' + (variant === 'image' ? '' : ' hole-local-' + variant)
-    return <img key={attempt} className={className} src={src} alt={alt} decoding="async"
-        onClick={event => { event.stopPropagation(); openImage(src, alt) }} onError={() => setError('无法解码图片。')}/>
-}
-
-function RichText({text, editorial = false, preview}: {text: string; editorial?: boolean; preview?: string}) {
-    const {theme, formatText} = useTreeholeTheme()
-    const parts = useMemo(() => {
-        const detail = richParts(text)
-        if (!preview || preview === text) return detail
-        const photos = richParts(preview).filter(part => part.kind === 'image' && part.variant === 'image')
-        // Only borrow renditions of the same floor's image; never pair photos by their position.
-        for (const part of detail) {
-            if (part.kind !== 'image' || part.variant !== 'image') continue
-            const candidates = new Set([part.src, ...part.alternatives ?? []])
-            const matches = photos.filter(photo => photo.kind === 'image' &&
-                [photo.src, ...photo.alternatives ?? []].some(src => src.startsWith('https:') && candidates.has(src)))
-            if (matches.length !== 1 || matches[0].kind !== 'image') continue
-            for (const src of [matches[0].src, ...matches[0].alternatives ?? []]) candidates.add(src)
-            candidates.delete(part.src)
-            part.alternatives = [...candidates]
-        }
-        return detail
-    }, [text, preview])
-    if (theme === 'broadsheet' && editorial) {
-        const photos: Array<Extract<RichPart, {kind: 'image'}>> = []
-        const inlineParts: RichPart[] = []
-        for (const part of parts) {
-            if (part.kind === 'image' && part.variant === 'image') photos.push(part)
-            else inlineParts.push(part)
-        }
-        if (photos.length) {
-            const plainLength = inlineParts.reduce((sum, part) => sum + (part.kind === 'text' ? part.value.trim().length : 2), 0)
-            const wrap = photos.length === 1 && plainLength >= 28
-            return <span className="hole-rich-text hole-rich-editorial">
-                {photos.length === 1
-                    ? <figure className="hole-news-figure is-single" data-wrap={wrap ? 'true' : 'false'}>
-                        <TreeholeImage key={JSON.stringify([photos[0].src, photos[0].alternatives])} source={photos[0].src} alternatives={photos[0].alternatives} alt={photos[0].alt} variant="image"/>
-                        <figcaption className="hole-news-caption">{'图｜' + (photos[0].alt && photos[0].alt !== '图片' ? photos[0].alt : '现场图版')}</figcaption>
-                    </figure>
-                    : <div className="hole-news-gallery" data-count={photos.length}>{photos.map((photo, index) => <figure key={JSON.stringify([index, photo.src, photo.alternatives])} className="hole-news-figure">
-                        <TreeholeImage source={photo.src} alternatives={photo.alternatives} alt={photo.alt} variant="image"/>
-                        <figcaption className="hole-news-caption">{'图' + (index + 1) + (photo.alt && photo.alt !== '图片' ? ' · ' + photo.alt : '')}</figcaption>
-                    </figure>)}</div>}
-                {inlineParts.map((part, index) => part.kind === 'image'
-                    ? <TreeholeImage key={JSON.stringify([index, part.src, part.alternatives])} source={part.src} alternatives={part.alternatives} alt={part.alt} variant={part.variant}/>
-                    : <span key={index}>{formatText(part.value)}</span>)}
-            </span>
-        }
-    }
-    return <span className="hole-rich-text">{parts.map((part, index) => part.kind === 'image'
-        ? <TreeholeImage key={JSON.stringify([index, part.src, part.alternatives])} source={part.src} alternatives={part.alternatives} alt={part.alt} variant={part.variant}/>
-        : <span key={index}>{theme === 'guji' ? <GujiProse text={formatText(part.value)}/> : formatText(part.value)}</span>)}</span>
-}
-
-function ImageLightbox({image, close}: {image: {source: string; alt: string} | null; close: () => void}) {
-    const {formatText} = useTreeholeTheme()
-    useEffect(() => {
-        if (!image) return
-        const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }
-        document.addEventListener('keydown', onKeyDown)
-        return () => document.removeEventListener('keydown', onKeyDown)
-    }, [close, image])
-    if (!image) return null
-    return <div className="hole-lightbox" role="dialog" aria-modal="true" aria-label={formatText('图片预览')}
-        onClick={event => { if (event.target === event.currentTarget) close() }}>
-        <img src={image.source} alt={image.alt} onClick={close}/>
-    </div>
 }
 
 function withoutLeadingReplyReference(text: string) {
@@ -385,7 +117,7 @@ function Tags({tags, selected = [], onTagClick}: {
         if (!onTagClick) return <span key={tag} data-tone={tag.codePointAt(0)! % 4}>{label}</span>
         return <button type="button" key={tag} className={'hole-tag-button' + (interested ? ' is-interest' : '')} data-tone={tag.codePointAt(0)! % 4}
             aria-label={formatText('查看包含标签' + tag + '的帖子')} title={formatText(interested ? '已喜欢，查看相关帖子' : '查看包含此标签的帖子')}
-            onClick={event => { event.stopPropagation(); onTagClick(tag) }}>{label}</button>
+            onClick={event => { event.stopPropagation(); onTagClick(tag) }}>{theme === 'broadsheet' ? <span>{label}</span> : label}</button>
     })}</span>
 }
 
@@ -441,12 +173,13 @@ function PostCard({post, selectedTags, onTagClick, onOpenPost, garyArmy = false,
     const terminal = theme === 'terminal'
     const tier = theme === 'broadsheet' ? (newsTier ?? 'standard') : undefined
     const guji = theme === 'guji'
-    const longLead = tier === 'lead' && (post.first?.text.length ?? 0) >= 60
+    const longLead = tier === 'lead' && (post.first?.text.length ?? 0) >= 150
+    const tags = <Tags tags={post.tags} selected={selectedTags} onTagClick={onTagClick}/>
     const body = <>
         <span className="hole-text"><RichText text={post.first?.text || '查看帖子'} editorial/></span>
         {post.last && post.last.id !== post.first?.id && <span className="hole-reply"><span>{guji
             ? <><b className="hole-guji-step">{gujiFloorLabel(post.last.number, isGujiOwner(post.last.author, post.first?.author)).replace(/唱$/, '')}</b> <When time={post.last.created}/></>
-            : <>{terminal && '↳ '}<strong className={garyArmy ? 'hole-gary-name' : 'hole-author-name'} data-tone={authorTone(post.last.author)}>{formatText(displayAuthor(post.last.author, garyArmy))}</strong> · <When time={post.last.created}/>{terminal ? ' :: ' : formatText('回复')} <b>{formatText(post.last.number + 'F')}</b></>}</span>
+            : <><strong className={garyArmy ? 'hole-gary-name' : 'hole-author-name'} data-tone={authorTone(post.last.author)}>{formatText(displayAuthor(post.last.author, garyArmy))}</strong>{theme === 'default' ? <> · <When time={post.last.created}/>回复 <b>{post.last.number}F</b></> : <> <b>{formatText(post.last.number + 'F')}</b> <When time={post.last.created}/></>}</>}</span>
             <span><RichText text={withoutLeadingReplyReference(post.last.text)}/></span></span>}
     </>
     return <article className="hole-card hole-preview" role="button" tabIndex={0}
@@ -463,12 +196,14 @@ function PostCard({post, selectedTags, onTagClick, onOpenPost, garyArmy = false,
                 onOpenPost(post, event.currentTarget)
             }
         }}>
-        {terminal && <div className="hole-cli-command hole-cli-record">
-            <b>#{post.id}</b><span><i>mtime</i> <When time={post.created}/></span>
-            <span aria-label={'浏览数 ' + (post.views ?? '未知')}><i>read</i> {post.views ?? '?'}</span>
-            <span aria-label={'回复数 ' + (post.replies ?? '未知')}><i>reply</i> {post.replies ?? '?'}</span>
-        </div>}
-        <Tags tags={post.tags} selected={selectedTags} onTagClick={onTagClick}/>
+        {terminal ? <div className="hole-cli-command hole-cli-record">
+            <b>#{post.id}</b>{tags}
+            <span className="hole-cli-stats">
+                <When time={post.created}/>
+                <span title="浏览数">views={post.views ?? '?'}</span>
+                <span title="回复数">replies={post.replies ?? '?'}</span>
+            </span>
+        </div> : tags}
         {tier ? <NewsFold>{body}</NewsFold> : body}
         {!terminal && <span className="hole-meta"><span>{formatText('#' + post.id)}</span><When time={post.created}/>
             <span className="hole-counts"><span title={formatText('浏览数')} aria-label={formatText(post.views == null ? '浏览数未知' : post.views + ' 次浏览')}><Icon name="eye"/>{post.views == null ? '未知' : formatText(String(post.views))}</span>
@@ -570,19 +305,19 @@ function Thread({post, back, onSettings, selectedTags, onTagClick, blocked, onBl
         <header className="hole-head hole-thread-head"><button type="button" className="icon-button hole-back" ref={backButton} onClick={back} aria-label={formatText('返回树洞列表')} title={formatText('返回列表')}><Icon name="chevron"/></button>
             <h1>{terminal ? `less /posts/${post.id}` : formatText('#' + post.id)}</h1>
             <div className="hole-thread-actions">
-                <button type="button" className="hole-preference-button" onClick={() => {
+                <button type="button" className="hole-preference-button" title={multi ? allSelected ? '取消全选' : '全选' : '多选'} onClick={() => {
                     if (!multi) { setMulti(true); return }
                     if (allSelected) setSelectedFloors(new Set()); else selectAll()
-                }}>{terminal ? (multi ? allSelected ? '[--none]' : '[--all]' : '[--select]') : formatText(multi ? allSelected ? '取消全选' : '全选' : '多选')}</button>
-                {multi && <button type="button" className="hole-preference-button" disabled={!selectedFloors.size} onClick={() => void copySelected()}>{terminal ? '[yank]' : formatText('复制')}</button>}
-                <button type="button" className="hole-preference-button" onClick={() => {
+                }}>{terminal ? (multi ? allSelected ? '--none' : '--all' : '--select') : formatText(multi ? allSelected ? '取消全选' : '全选' : '多选')}</button>
+                {multi && <button type="button" className="hole-preference-button" title="复制" disabled={!selectedFloors.size} onClick={() => void copySelected()}>{terminal ? 'yank' : formatText('复制')}</button>}
+                <button type="button" className="hole-preference-button" title="跳转到底部" onClick={() => {
                     const target = scroll.current
                     if (!target) return
                     if (theme === 'guji') target.scrollTo({left: -target.scrollWidth, behavior: 'smooth'})
                     else target.scrollTo({top: target.scrollHeight, behavior: 'smooth'})
-                }}>{terminal ? '[tail -G]' : formatText('跳转到底部')}</button>
-                <button type="button" className="hole-preference-button" aria-pressed={onlyDz} onClick={toggleOnlyDz}>{terminal ? '[--dz-only]' : formatText('只看DZ')}</button>
-                <button type="button" className="hole-preference-button is-negative hole-thread-block-button" aria-pressed={blocked} onClick={onBlockPost}>{terminal ? (blocked ? '[unmute]' : '[--mute]') : formatText(blocked ? '已屏蔽' : '屏蔽帖子')}</button>
+                }}>{terminal ? 'tail' : formatText('跳转到底部')}</button>
+                <button type="button" className="hole-preference-button" title="只看DZ" aria-pressed={onlyDz} onClick={toggleOnlyDz}>{terminal ? '--op' : formatText('只看DZ')}</button>
+                <button type="button" className="hole-preference-button is-negative hole-thread-block-button" title={blocked ? '取消屏蔽' : '屏蔽帖子'} aria-pressed={blocked} onClick={onBlockPost}>{terminal ? (blocked ? '--unmute' : '--mute') : formatText(blocked ? '已屏蔽' : '屏蔽帖子')}</button>
             </div>
         </header>
         <div ref={scroll} className="hole-scroll"><div className="hole-stream">
@@ -605,8 +340,8 @@ function Thread({post, back, onSettings, selectedTags, onTagClick, blocked, onBl
                         if (event.target === event.currentTarget && multi && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); selectFloor(floor.id) }
                     }}>
                     {terminal ? <div className="hole-cli-command hole-cli-record hole-cli-floor"><b>{String(floor.number).padStart(3,'0')}F</b>
-                        <span><i>uid</i> {displayAuthor(floor.author, garyArmy)} {isOwner(floor) && <em>OP</em>}</span>
-                        <span><i>ts</i> <When time={floor.created}/></span></div>
+                        <span className="hole-cli-user">@{displayAuthor(floor.author, garyArmy)} {isOwner(floor) && <em>OP</em>}</span>
+                        <When time={floor.created}/></div>
                         : guji ? <b className="hole-guji-step">{gujiFloorLabel(floor.number, isOwner(floor))}</b>
                         : <div className={'hole-author' + (garyArmy ? ' hole-gary-name' : '')} data-tone={authorTone(floor.author)}>{post.first?.author === floor.author && !garyArmy && authorName(floor.author) !== 'DZ' && <small>{formatText('DZ')}</small>}{formatText(displayAuthor(floor.author, garyArmy))}</div>}
                     {theme === 'broadsheet' ? <NewsFold>{content}</NewsFold> : content}
@@ -627,7 +362,8 @@ function TagResults({tag, hidden, profile, filters, onPreference, onTagClick, on
     onTagClick: (tag: string) => void; onOpenPost: (post: ForumPost, target?: HTMLElement) => void
     onBack: () => void; onSettings: () => void; garyArmy: boolean
 }) {
-    const {formatText} = useTreeholeTheme()
+    const {formatText, theme} = useTreeholeTheme()
+    const terminal = theme === 'terminal'
     const query = tag.trim()
     const normalized = query.toLowerCase()
     const fetchPage = useCallback(async (cursor: TagCursor | null, signal: AbortSignal) => {
@@ -638,22 +374,22 @@ function TagResults({tag, hidden, profile, filters, onPreference, onTagClick, on
     }, [filters, query])
     const page = usePages<ForumPost, TagCursor | null>(null, fetchPage)
     const sorted = useMemo(() => [...page.items].sort((a,b) => Date.parse(b.created) - Date.parse(a.created) || b.id - a.id), [page.items])
-    const tiers = useMemo(() => assignBroadsheetTiers(sorted), [sorted])
+    const tiers = useMemo(() => theme === 'broadsheet' ? assignBroadsheetTiers(sorted) : null, [theme, sorted])
     const interested = profile.tags.some(value => value.toLowerCase() === normalized)
     const excluded = profile.excluded.some(value => value.toLowerCase() === normalized)
     return <section className="hole-pane" hidden={hidden} aria-label={formatText('包含标签' + query + '的帖子')}>
         <header className="hole-head hole-tag-results-head">
             <button type="button" className="icon-button hole-back" onClick={onBack} aria-label={formatText('返回树洞列表')} title={formatText('返回列表')}><Icon name="chevron"/></button>
-            <div className="hole-tag-results-title"><h1>{formatText(query)}</h1></div>
+            <div className="hole-tag-results-title"><h1 title={query}>{terminal && 'ls tags/'}{formatText(query)}</h1></div>
             <div className="hole-tag-actions" role="group" aria-label={formatText('标签偏好')}>
                 <button type="button" className="hole-preference-button" aria-pressed={interested}
-                    onClick={() => onPreference('tags', query, !interested)}>{formatText('喜欢')}</button>
+                    onClick={() => onPreference('tags', query, !interested)}>{terminal ? '+follow' : formatText('喜欢')}</button>
                 <button type="button" className="hole-preference-button is-negative" aria-pressed={excluded}
-                    onClick={() => onPreference('excluded', query, !excluded)}>{formatText('不感兴趣')}</button>
+                    onClick={() => onPreference('excluded', query, !excluded)}>{terminal ? '-ignore' : formatText('不感兴趣')}</button>
             </div>
         </header>
         <div className="hole-scroll"><div className="hole-feed-layout"><div className="hole-feed-items">
-                    {sorted.map(post => <PostCard key={post.id} post={post} selectedTags={profile.tags} onTagClick={onTagClick} onOpenPost={onOpenPost} garyArmy={garyArmy} newsTier={tiers.get(post.id)}/>)}
+                    {sorted.map(post => <PostCard key={post.id} post={post} selectedTags={profile.tags} onTagClick={onTagClick} onOpenPost={onOpenPost} garyArmy={garyArmy} newsTier={tiers?.get(post.id)}/>)}
             <PageStatus {...page} empty={sorted.length ? '' : '没有找到包含此标签的帖子。'} more={page.next !== null} manual={page.next?.manual}
                 load={page.more} onSettings={onSettings}/>
         </div></div></div>
@@ -665,7 +401,7 @@ function SearchResults({query, profile, filters, onOpenPost, onTagClick, onBack,
     onOpenPost: (post: ForumPost, target?: HTMLElement) => void; onTagClick: (tag: string) => void
     onBack: () => void; onSettings: () => void; garyArmy: boolean
 }) {
-    const {formatText} = useTreeholeTheme()
+    const {formatText, theme} = useTreeholeTheme()
     const fetchPage = useCallback(async (offset: number, signal: AbortSignal): Promise<Result<ForumPage<ForumPost, number>>> => {
         const result = await api().searchCandidates(query, false, offset, null)
         signal.throwIfAborted()
@@ -674,12 +410,12 @@ function SearchResults({query, profile, filters, onOpenPost, onTagClick, onBack,
         return {ok: true, data: {items: await api().fillSearchCounts(items, signal), next: result.data.next}}
     }, [filters, query])
     const page = usePages<ForumPost, number>(0, fetchPage)
-    const tiers = useMemo(() => assignBroadsheetTiers(page.items), [page.items])
+    const tiers = useMemo(() => theme === 'broadsheet' ? assignBroadsheetTiers(page.items) : null, [theme, page.items])
     return <section className="hole-pane" aria-label={formatText('搜索' + query)}>
         <header className="hole-head hole-search-results-head"><button type="button" className="icon-button hole-back" onClick={onBack} aria-label={formatText('返回树洞列表')} title={formatText('返回列表')}><Icon name="chevron"/></button>
-            <h1>{formatText('搜索')}</h1><span className="hole-search-query">{formatText(query)}</span></header>
+            <h1>{theme === 'terminal' ? 'grep' : formatText('搜索')}</h1><span className="hole-search-query" title={query}>{formatText(query)}</span></header>
         <div className="hole-scroll"><div className="hole-feed-layout"><div className="hole-feed-items">
-            {page.items.map(post => <PostCard key={post.id} post={post} selectedTags={profile.tags} onTagClick={onTagClick} onOpenPost={onOpenPost} garyArmy={garyArmy} newsTier={tiers.get(post.id)}/>)}
+            {page.items.map(post => <PostCard key={post.id} post={post} selectedTags={profile.tags} onTagClick={onTagClick} onOpenPost={onOpenPost} garyArmy={garyArmy} newsTier={tiers?.get(post.id)}/>)}
             <PageStatus {...page} empty="没有找到匹配的帖子。" more={page.next !== null} load={page.more} onSettings={onSettings}/>
         </div></div></div>
     </section>
@@ -687,12 +423,23 @@ function SearchResults({query, profile, filters, onOpenPost, onTagClick, onBack,
 
 function TreeholeSettingsPanel({filters, onChange, onClose, onToggleMonitor, theme, setTheme}: {filters: TreeholeFilters; onChange: (next: TreeholeFilters) => void; onClose: () => void; onToggleMonitor: () => void; theme: TreeholeThemeId; setTheme: (theme: TreeholeThemeId) => void}) {
     const {formatText} = useTreeholeTheme()
+    const terminal = theme === 'terminal'
     const [tags, setTags] = useState(filters.blockedTags)
     const [addingTag, setAddingTag] = useState(false)
     const [newTag, setNewTag] = useState('')
     const [sections, setSections] = useState<TreeholeSection[]>(filters.blockedSections)
     const tagInput = useRef<HTMLInputElement>(null)
     useEffect(() => { if (addingTag) requestAnimationFrame(() => tagInput.current?.focus()) }, [addingTag])
+    useEffect(() => {
+        const close = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !event.isComposing && !addingTag) {
+                event.stopPropagation()
+                onClose()
+            }
+        }
+        document.addEventListener('keydown', close, true)
+        return () => document.removeEventListener('keydown', close, true)
+    }, [addingTag, onClose])
     const addTag = () => {
         const value = newTag.trim()
         if (!value) return
@@ -706,8 +453,8 @@ function TreeholeSettingsPanel({filters, onChange, onClose, onToggleMonitor, the
     }
     return <div className="hole-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
         <aside className="hole-settings" role="dialog" aria-modal="true" aria-labelledby="hole-settings-title">
-            <header><h2 id="hole-settings-title">{formatText('树洞设置')}</h2><div className="hole-settings-head-actions"><button type="button" className="icon-button" aria-label={formatText('打开推荐仪表盘')} title={formatText('推荐仪表盘')} onClick={() => { onClose(); onToggleMonitor() }}><Icon name="dashboard"/></button><button type="button" className="icon-button" aria-label={formatText('关闭设置')} title={formatText('关闭')} onClick={onClose}><Icon name="close"/></button></div></header>
-            <section className="hole-theme-settings"><h3>{formatText('界面皮肤')}</h3><div className="hole-theme-grid">{treeholeThemes.map(meta => <button type="button" key={meta.id} className={'hole-theme-card' + (theme === meta.id ? ' is-selected' : '')} aria-pressed={theme === meta.id} onClick={() => setTheme(meta.id)}>
+            <header><h2 id="hole-settings-title">{terminal ? ':conf' : formatText('树洞设置')}</h2><div className="hole-settings-head-actions"><button type="button" className="icon-button" aria-label={formatText('打开推荐仪表盘')} title={formatText('推荐仪表盘')} onClick={() => { onClose(); onToggleMonitor() }}><Icon name="dashboard"/></button><button type="button" className="icon-button" aria-label={formatText('关闭设置')} title={formatText('关闭')} onClick={onClose}><Icon name="close"/></button></div></header>
+            <section className="hole-theme-settings"><h3>{terminal ? 'theme' : formatText('阅读主题')}</h3><div className="hole-theme-grid">{treeholeThemes.map(meta => <button type="button" key={meta.id} className={'hole-theme-card' + (theme === meta.id ? ' is-selected' : '')} aria-pressed={theme === meta.id} onClick={() => setTheme(meta.id)}>
                 <span className="hole-theme-swatches">{meta.swatches.map(color => <i key={color} style={{backgroundColor: color}}/>)}</span><strong>{formatText(meta.name)}</strong>
             </button>)}</div></section>
             <label className="hole-switch"><input type="checkbox" checked={filters.hideStarTags} onChange={event => onChange({...filters, hideStarTags: event.target.checked})}/><span>{formatText('隐藏带 * 标签的帖子')}</span></label>
@@ -718,11 +465,16 @@ function TreeholeSettingsPanel({filters, onChange, onClose, onToggleMonitor, the
                 {addingTag ? <div className="hole-add-filter-tag"><input ref={tagInput} value={newTag} onChange={event => setNewTag(event.target.value)} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); addTag() } if (event.key === 'Escape') setAddingTag(false) }} placeholder={formatText('输入标签')}/><button type="button" className="primary-button" onClick={addTag}>{formatText('添加')}</button><button type="button" className="icon-button" aria-label={formatText('取消添加标签')} title={formatText('取消')} onClick={() => setAddingTag(false)}><Icon name="close"/></button></div>
                     : <button type="button" className="secondary-button hole-add-filter-button" onClick={() => setAddingTag(true)}>{formatText('添加屏蔽标签')}</button>}
             </div>
-            <div className="hole-field"><span>{formatText('屏蔽帖子')}</span><output className="hole-blocked-posts">{filters.blockedPosts.length ? formatText(filters.blockedPosts.map(value => '#' + value).join('，')) : formatText('暂无屏蔽帖子')}</output></div>
+            {filters.blockedPosts.length > 0 && <div className="hole-field"><span>{formatText('屏蔽帖子')}</span>
+                <output className="hole-blocked-posts">{formatText(filters.blockedPosts.map(value => '#' + value).join('，'))}</output>
+            </div>}
             <fieldset className="hole-fieldset"><legend>{formatText('“全部”栏目屏蔽类型')}</legend>
                 {(Object.keys(treeholeSections) as TreeholeSection[]).map(section => <label key={section} className="hole-check"><input type="checkbox" checked={sections.includes(section)} onChange={event => setSections(current => event.target.checked ? [...current, section] : current.filter(value => value !== section))}/><span>{formatText(treeholeSections[section].name)}</span></label>)}
             </fieldset>
-            <div className="hole-settings-actions"><button type="button" className="secondary-button" onClick={onClose}>{formatText('取消')}</button><button type="button" className="primary-button" onClick={save}>{formatText('保存')}</button></div>
+            <div className="hole-settings-actions">
+                <button type="button" className="secondary-button" title={formatText('取消')} onClick={onClose}>{terminal ? ':q' : formatText('取消')}</button>
+                <button type="button" className="primary-button" title={formatText('保存')} onClick={save}>{terminal ? ':wq' : formatText('保存')}</button>
+            </div>
         </aside>
     </div>
 }
@@ -730,9 +482,30 @@ function TreeholeSettingsPanel({filters, onChange, onClose, onToggleMonitor, the
 function ThemePicker({theme, setTheme, close}: {theme: TreeholeThemeId; setTheme: (theme: TreeholeThemeId) => void; close: () => void}) {
     const {formatText} = useTreeholeTheme()
     const picker = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+        const menu = picker.current
+        const trigger = menu?.previousElementSibling
+        if (theme !== 'guji' || !menu || !trigger) return
+        const position = () => {
+            const rect = trigger.getBoundingClientRect()
+            const top = rect.top + (rect.height - menu.offsetHeight) / 2
+            menu.style.top = Math.max(8, Math.min(top, innerHeight - menu.offsetHeight - 8)) + 'px'
+            menu.style.left = Math.max(8, rect.left - menu.offsetWidth - 8) + 'px'
+        }
+        position()
+        const observer = new ResizeObserver(position)
+        observer.observe(menu)
+        window.addEventListener('resize', position)
+        window.addEventListener('scroll', position, true)
+        return () => {
+            observer.disconnect()
+            window.removeEventListener('resize', position)
+            window.removeEventListener('scroll', position, true)
+        }
+    }, [theme])
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }
-        const onPointerDown = (event: PointerEvent) => { if (picker.current && !picker.current.contains(event.target as Node)) close() }
+        const onPointerDown = (event: PointerEvent) => { if (picker.current && !picker.current.parentElement?.contains(event.target as Node)) close() }
         document.addEventListener('keydown', onKeyDown)
         document.addEventListener('pointerdown', onPointerDown)
         return () => { document.removeEventListener('keydown', onKeyDown); document.removeEventListener('pointerdown', onPointerDown) }
@@ -755,7 +528,6 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
     const [showSettings, setShowSettings] = useState(false)
     const [showThemePicker, setShowThemePicker] = useState(false)
     const [theme, setThemeState] = useState<TreeholeThemeId>(() => readTheme(localStorage.getItem(themeStorageKey(username))))
-    const [gujiPaper, setGujiPaperState] = useState<GujiPaperId>(() => readGujiPaper(localStorage.getItem(gujiPaperStorageKey(username))))
     const [broadsheetCols, setBroadsheetCols] = useState<'multi' | 'single'>('multi')
     const [zoom, setZoom] = useState(1)
     const [zoomNotice, setZoomNotice] = useState<number | null>(null)
@@ -777,7 +549,8 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
     const buffer = useMemo(() => section ? new TreeholeBuffer(api, source.history, section, source) : source, [section, source])
     const seen = useMemo(() => new Set<number>(), [buffer, filters])
     const fetchBatch = useCallback(async (cursor: FeedCursor | null, signal: AbortSignal) => {
-        if (mode === 'recommended') buffer.search(currentProfile.current)
+        if (!cursor) seen.clear()
+        if (mode === 'recommended' && cursor) buffer.search(currentProfile.current)
         const result = await loadFeedBatch(cursor, mode, () => currentProfile.current, buffer.read, signal, seen, buffer)
         signal.throwIfAborted()
         if (mode === 'recommended' && result.ok) {
@@ -787,6 +560,14 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
         return {...result, data: {...result.data, items: result.data.items.filter(post => !postMatchesFilters(post, filters, section))}}
     }, [filters, mode, buffer, seen, section])
     const feed = usePages<ForumPost, FeedCursor | null>(null, fetchBatch)
+    const feedScroll = useRef<HTMLDivElement>(null)
+    const refreshFeed = () => {
+        if (feed.busy) return
+        resetFeedCache()
+        buffer.refresh()
+        feedScroll.current?.scrollTo({top: 0, left: 0})
+        void feed.refresh()
+    }
     useEffect(() => { buffer.preferences(profile) }, [buffer, profile])
     useEffect(() => {
         if (feed.busy || feed.error || selected || !feed.next) return
@@ -900,7 +681,7 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
                 if (selected || tagQuery || searchQuery) event.preventDefault()
                 return
             }
-            if (event.key === 'r' && !selected && !tagQuery && !searchQuery) { researchPageCache.clear(); buffer.refresh(); void feed.refresh(); event.preventDefault(); return }
+            if (event.key === 'r' && !selected && !tagQuery && !searchQuery) { refreshFeed(); event.preventDefault(); return }
             if (event.key === 'g' || event.key === 'G') {
                 const scroll = root.querySelector<HTMLElement>('.hole-scroll')
                 if (scroll) scroll.scrollTo({top: event.key === 'g' ? 0 : scroll.scrollHeight, behavior: 'smooth'})
@@ -917,13 +698,6 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
         try { localStorage.setItem(themeStorageKey(username), next); setStorageError(false) }
         catch { setStorageError(true) }
     }, [username])
-    const cycleGujiPaper = useCallback(() => {
-        const index = gujiPapers.findIndex(paper => paper.id === gujiPaper)
-        const next = gujiPapers[(index + 1) % gujiPapers.length].id
-        setGujiPaperState(next)
-        try { localStorage.setItem(gujiPaperStorageKey(username), next); setStorageError(false) }
-        catch { setStorageError(true) }
-    }, [gujiPaper, username])
     function save(next: ForumPreferences) {
         currentProfile.current = next
         setProfile(next)
@@ -984,7 +758,7 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
             return
         }
         if (trimmed === 'r' || trimmed === 'reload' || trimmed === 'sync' || trimmed === 'refresh') {
-            researchPageCache.clear(); buffer.refresh(); void feed.refresh()
+            refreshFeed()
             setCliFeedback('synced ~/treehole')
             return
         }
@@ -998,6 +772,11 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
         }
         if (trimmed === 'help' || trimmed === '?') {
             setCliFeedback('pwd  ls  grep  sort  theme  conf  sync  cd ..')
+            return
+        }
+        if (trimmed === 'theme') {
+            setSelected(null); setTagQuery(null); setSearchQuery(null)
+            setShowThemePicker(true)
             return
         }
         const themeMatch = trimmed.match(/^(?:theme|skin)\s+(\S+)$/i)
@@ -1022,32 +801,34 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
             setSelected(null); setTagQuery(null); setSearchText(searchBody); setSearchQuery(searchBody)
             return
         }
-        setCliFeedback('command not found: ' + trimmed + ' (try :help)')
+        setCliFeedback('command not found: ' + trimmed)
     }
     const terminal = theme === 'terminal'
-    const feedTiers = useMemo(() => assignBroadsheetTiers(feed.items), [feed.items])
-    const renderedFeedItems = feed.items.map(post => <PostCard key={post.id} post={post} selectedTags={profile.tags} onTagClick={openTag} onOpenPost={openPost} garyArmy={filters.garyArmy} newsTier={feedTiers.get(post.id)}/>)
-    const gujiPaperMeta = gujiPapers.find(paper => paper.id === gujiPaper) ?? gujiPapers[0]
-    return <TreeholeThemeContext.Provider value={{theme, formatText}}><ImageViewerContext.Provider value={openLightbox}><div className="treehole" lang={theme === 'guji' ? 'zh-HK' : undefined} data-hole-theme={theme} data-guji-paper={theme === 'guji' ? gujiPaper : undefined} data-broadsheet-cols={theme === 'broadsheet' ? broadsheetCols : undefined} style={{'--hole-text-scale': zoom, '--hole-tag-scale': zoom, '--guji-face': theme === 'guji' ? gujiFace : undefined} as React.CSSProperties}>
+    const feedTiers = useMemo(() => theme === 'broadsheet' ? assignBroadsheetTiers(feed.items) : null, [theme, feed.items])
+    const renderedFeedItems = feed.items.map(post => <PostCard key={post.id} post={post} selectedTags={profile.tags} onTagClick={openTag} onOpenPost={openPost} garyArmy={filters.garyArmy} newsTier={feedTiers?.get(post.id)}/>)
+    return <TreeholeThemeContext.Provider value={{theme, formatText}}><ImageViewerContext.Provider value={openLightbox}><div className="treehole" lang={theme === 'guji' ? 'zh-HK' : undefined} data-hole-theme={theme} data-broadsheet-cols={theme === 'broadsheet' ? broadsheetCols : undefined} style={{'--hole-text-scale': zoom, '--hole-tag-scale': zoom, '--guji-face': theme === 'guji' ? gujiFace : undefined} as React.CSSProperties}>
         <section className="hole-pane" hidden={!!selected || !!tagQuery || !!searchQuery} aria-label={formatText('树洞列表')}>
-            <header className="hole-head hole-feed-head" data-edition={new Date().toISOString().slice(0, 10).replaceAll('-', '.')}><div className="hole-brand"><h1>{terminal ? `${username || 'fduer'}@fduhole:~$ treehole` : formatText('树洞')}</h1><div className="hole-search-form" role="search"><button type="button" className="hole-search-submit" aria-label={formatText('搜索')} title={formatText('搜索')} onClick={submitSearch}><Icon name="search"/></button><input ref={searchInput} value={searchText} onChange={event => setSearchText(event.target.value)} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); submitSearch() } }} placeholder={formatText(terminal ? 'pattern | #id | ##floor' : '搜索关键词')} aria-label={formatText('搜索树洞')}/></div></div>
+            <header className="hole-head hole-feed-head">
+                <div className="hole-brand">
+                    <h1>{terminal ? <><span>{username || 'fduer'}@fduhole</span>:<b>~</b>$</>
+                        : theme === 'broadsheet' ? '旦園晨報' : formatText('树洞')}</h1>
+                    <div className="hole-search-form" role="search">
+                        <button type="button" className="hole-search-submit" aria-label={formatText('搜索')} title={formatText('搜索')} onClick={submitSearch}>{terminal ? 'grep' : <Icon name="search"/>}</button>
+                        <input ref={searchInput} value={searchText} onChange={event => setSearchText(event.target.value)} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Escape') event.currentTarget.blur(); if (event.key === 'Enter') { event.preventDefault(); submitSearch() } }} placeholder={terminal ? '关键词' : formatText('搜索关键词')} aria-label={formatText('搜索树洞')}/>
+                    </div>
+                </div>
                 <div className="hole-modes" role="group" aria-label={formatText('帖子排序')}>
                     <button type="button" title={formatText('推荐')} aria-pressed={mode === 'recommended'} onClick={() => setMode('recommended')}>{terminal ? '--rec' : formatText('推荐')}</button>
                     <button type="button" title={formatText('最新帖')} aria-pressed={mode === 'latest-posts'} onClick={() => setMode('latest-posts')}>{terminal ? '--new' : formatText('最新帖')}</button>
                     <button type="button" title={formatText('最新回复')} aria-pressed={mode === 'latest-replies'} onClick={() => setMode('latest-replies')}>{terminal ? '--reply' : formatText('最新回复')}</button>
                 </div>
-                {theme === 'guji' && <button type="button" className="hole-guji-paper-toggle" title="切換紙張色調" aria-label={'切換紙張色調，目前：' + gujiPaperMeta.label} onClick={cycleGujiPaper}>{gujiPaperMeta.label}</button>}
                 {theme === 'broadsheet' && <button type="button" className="hole-column-toggle" aria-pressed={broadsheetCols === 'single'} onClick={() => setBroadsheetCols(value => value === 'multi' ? 'single' : 'multi')}>{formatText(broadsheetCols === 'multi' ? '多栏' : '单栏')}</button>}
-                <div className="hole-theme-control"><button type="button" className="icon-button" title={formatText('主题皮肤')} aria-label={formatText('切换主题')} aria-expanded={showThemePicker} onClick={() => setShowThemePicker(value => !value)}>{terminal ? '[:theme]' : <Icon name="sparkles"/>}</button>{showThemePicker && <ThemePicker theme={theme} setTheme={setTheme} close={() => setShowThemePicker(false)}/>}</div>
-                <button type="button" className="icon-button hole-settings-button" title={formatText('树洞设置')} aria-label={formatText('树洞设置')} aria-pressed={showSettings} onClick={() => setShowSettings(value => !value)}>{terminal ? '[:conf]' : <Icon name="settings"/>}</button>
-                <button type="button" className="icon-button" title={formatText('刷新帖子')} aria-label={formatText('刷新帖子')} disabled={feed.busy} onClick={() => {
-                    researchPageCache.clear()
-                    buffer.refresh()
-                    void feed.refresh()
-                }}>{terminal ? '[:sync]' : <Icon name="refresh"/>}</button></header>
+                <div className="hole-theme-control"><button type="button" className="icon-button" title={formatText('主题皮肤')} aria-label={formatText('切换主题')} aria-expanded={showThemePicker} onClick={() => setShowThemePicker(value => !value)}>{terminal ? ':theme' : <Icon name="sparkles"/>}</button>{showThemePicker && <ThemePicker theme={theme} setTheme={setTheme} close={() => setShowThemePicker(false)}/>}</div>
+                <button type="button" className="icon-button hole-settings-button" title={formatText('树洞设置')} aria-label={formatText('树洞设置')} aria-pressed={showSettings} onClick={() => setShowSettings(value => !value)}>{terminal ? ':conf' : <Icon name="settings"/>}</button>
+                <button type="button" className="icon-button" title={formatText('刷新帖子')} aria-label={formatText('刷新帖子')} disabled={feed.busy} onClick={refreshFeed}>{terminal ? ':sync' : <Icon name="refresh"/>}</button></header>
             <TreeholeSections username={username} section={section} select={setSection}/>
-            {showMonitor && <div className="hole-monitor-panel"><TreeholeMonitor buffer={buffer} recommended={mode === 'recommended'} profile={profile} cursor={feed.busy || feed.error ? null : feed.next} seen={seen}/></div>}
-            <div key={section ?? 'all'} className="hole-scroll"><div className="hole-feed-layout">
+            {showMonitor && <div className="hole-monitor-panel"><TreeholeMonitor buffer={buffer} recommended={mode === 'recommended'} profile={profile} cursor={feed.busy || feed.error ? null : feed.next} seen={seen} onClose={() => setShowMonitor(false)}/></div>}
+            <div ref={feedScroll} key={section ?? 'all'} className="hole-scroll"><div className="hole-feed-layout">
                 {storageError && <p className="hole-status" role="alert">{formatText('偏好暂时仅在本次浏览生效。')}</p>}
                 <div className="hole-feed-items">
                     {renderedFeedItems}
@@ -1070,11 +851,10 @@ export function TreeholePage({username, onSettings}: {username: string; onSettin
                         historyIndex.current = Math.max(0, Math.min(cliHistory.current.length, historyIndex.current + (event.key === 'ArrowUp' ? -1 : 1)))
                         setCliCmd(cliHistory.current[historyIndex.current] ?? '')
                     }
-                }} placeholder="theme <id> | sort <rec|new|reply> | /kw | #id | help" aria-label="终端命令行"/></div>
+                }} autoComplete="off" spellCheck={false} aria-label="终端命令行"/></div>
                 : <><strong className="hole-cli-mode" data-mode={selected ? 'pager' : 'normal'}>{selected ? 'PAGER' : 'NORMAL'}</strong><code className="hole-cli-path">{cliPath}</code>
                     <output>{cliFeedback || (searchQuery ? 'grep: ' + searchQuery : !selected && !tagQuery ? feed.items.length + ' records' : '')}</output>
-                    <span className="hole-cli-keys" aria-hidden="true">j/k · / · : · q · r</span>
-                    <button type="button" aria-label="打开终端命令行" className="hole-cli-cmd-trigger" onClick={() => { setCliPromptOpen(true); setCliCmd(''); requestAnimationFrame(() => cliInput.current?.focus()) }}>:</button></>}
+                    <button type="button" aria-label="打开终端命令行" title="终端命令行" className="hole-cli-cmd-trigger" onClick={() => { setCliPromptOpen(true); setCliCmd(''); requestAnimationFrame(() => cliInput.current?.focus()) }}>:<span aria-hidden="true"/></button></>}
         </footer>}
         {zoomNotice !== null && <div className="hole-zoom-notice" role="status">{formatText(Math.round(zoomNotice * 100) + '%')}</div>}
         <ImageLightbox image={lightbox} close={closeLightbox}/>

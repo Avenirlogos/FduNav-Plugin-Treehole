@@ -1,37 +1,53 @@
 # FduNav 树洞插件
 
-> 为 [FduNav Desktop](https://github.com/CPJiNan/FduNav-Desktop) 提供更好用的树洞浏览、搜索与本地推荐体验。
+**树洞推荐** 是 [FduNav Desktop](https://github.com/CPJiNan/FduNav-Desktop) 的阅读插件。你可以按时间浏览树洞，也可以让本机根据你常看的话题重新排序。插件依赖桌面程序提供登录和论坛访问，不能独立运行。
 
-本仓库是 [FduNav Desktop](https://github.com/CPJiNan/FduNav-Desktop) 的扩展插件，**并非桌面程序本体，也不是独立的树洞客户端**。插件在宿主内提供树洞浏览、关键词搜索、标签分页、本地推荐以及四种阅读界面；账号登录、校园论坛认证与网络权限均由宿主统一管理。
+[下载插件安装包](https://github.com/Avenirlogos/FduNav-Plugin-Treehole/releases/latest/download/package.zip) · [版本记录](https://github.com/Avenirlogos/FduNav-Plugin-Treehole/releases) · [反馈问题](https://github.com/Avenirlogos/FduNav-Plugin-Treehole/issues)
 
-## 功能特点
+## 安装和更新
 
-- **不止按时间排序的本地推荐**：排序不仅看发帖时间，也会综合你的兴趣与帖子热度。例如，如果你最近常看选课讨论，或将「选课」标为喜欢，相关帖子会更容易靠前展示；同时还会参考浏览量、回复数及近期活跃度。当多篇帖子得分接近时，推荐页会自动穿插不同话题，避免信息茧房，让你也能刷到平时较少点开的内容。
-- **四种阅读界面**：支持在工具栏或树洞设置中随时切换阅读主题。
-- **灵活检索与旧帖回溯**：区分关键词搜索与标签分页，兼顾检索效率与历史贴覆盖率。
+1. 安装 [FduNav Desktop](https://github.com/CPJiNan/FduNav-Desktop)，在设置中完成旦挞登录。
+2. 打开宿主的插件市场，搜索「树洞推荐」并安装。手动安装时，请选用 Release 附件中的 `package.zip`，不要使用 GitHub 自动生成的 `Source code (zip)`。
+3. 打开「树洞」页面。在顶部切换「推荐」「最新帖」「最新回复」，点击帖子查看楼层，点击标签查看同一话题。
 
-## 安装与使用
+已安装旧版时，请在宿主的插件管理中检查更新。安装后可在「已安装」中核对版本号。
 
-1. **安装宿主并登录**：先安装 [FduNav Desktop 本体](https://github.com/CPJiNan/FduNav-Desktop)，并在宿主设置中完成「旦挞登录」。
-2. **安装插件**：在宿主的「插件管理」中安装 **树洞推荐**。
-   - 如需手动安装，请前往 [Releases](https://github.com/Avenirlogos/FduNav-Plugin-Treehole/releases) 下载对应版本的 `package.zip`，或参考下文从源码构建。
-   - > **注意**：GitHub 自动生成的 `Source code (zip)` 不是插件安装包，无法直接导入。
-3. **开始使用**：打开插件的「树洞」页面即可浏览：
-   - 顶部支持切换 **推荐**、**最新帖子** 和 **最新回复**；
-   - 点击帖子查看楼层详情，点击标签进入该标签的结果页；
-   - 可在工具栏或「树洞设置」中切换阅读主题。
+## 推荐怎样工作
 
-## 搜索、推荐与联网说明
+假设你最近常看选课讨论，或者在「选课」标签页点了「喜欢」，相关帖子就更有机会排到前面。排序还会参考发帖时间、浏览量、回复数和近期活跃度。几篇帖子分数接近时，推荐页会尝试穿插不同话题，让其他讨论也有机会出现在首页。
 
-- **关键词搜索 vs. 标签分页**：关键词搜索直接返回论坛搜索结果；标签页则会按时间向前翻阅帖子并按标签匹配，因此即使正文未出现标签名，也能找到对应的旧帖。若连续多页没有命中，可点击「加载更早的帖子」继续翻查。
-- **本地推荐计算**：推荐算法完全在本机运行，结合你的标签偏好、点击历史与随包内置的编码器资源生成排序，并支持在设置中管理屏蔽项。
-- **联网范围**：浏览论坛内容以及首次加载普通图片仍需联网；内置表情与推荐模型随插件包提供。
+- **调整兴趣**：在标签页选择「喜欢」或「不感兴趣」。想固定查看某个方向，可以在专区栏添加自定义专区。
+- **过滤内容**：在树洞设置中管理屏蔽标签和栏目，也可以在帖子详情里屏蔽单帖。
+- **查看推荐结果**：打开树洞设置右上角的仪表盘，查看近期推荐的话题分布、下一批候选预估、点击偏好和本地评分情况。
+- **只看最新动态**：切到「最新帖」查看新发布的帖子，或切到「最新回复」跟进有新回复的讨论。
+
+推荐排序在本机完成。读取帖子、搜索论坛、按兴趣查找候选帖和加载普通图片仍需联网。账号登录、论坛认证和网络权限由宿主管理。
+
+## 四种阅读主题
+
+在顶部工具栏或「树洞设置」里切换。下图使用同一组模拟帖子，便于比较排版。
+
+| 默认 | 古籍 |
+| --- | --- |
+| ![默认主题的帖子列表](docs/default-feed.png) | ![古籍主题的纵排书页](docs/guji-feed.png) |
+| 卡片列表，保留标签、最新回复和浏览统计。 | 烛影纸色、行楷竖排，从右向左翻阅。正文保留阿拉伯数字，作者以印章落款。 |
+| **日报** | **终端** |
+| ![日报主题的多栏版面](docs/broadsheet-feed.png) | ![终端主题的命令行列表](docs/terminal-feed.png) |
+| 可切换单栏和多栏。字号随篇幅和热度变化，长文可展开。 | 等宽字体、树形回复和 Unix 时间戳，支持键盘浏览和命令行。 |
+
+查看详情页：[古籍](docs/guji-thread.png) · [日报](docs/broadsheet-thread.png) · [终端](docs/terminal-thread.png) · [古籍窄窗设置](docs/guji-settings-narrow.png)
+
+终端主题下，按 `j`、`k` 移动焦点，按 `Enter` 打开帖子，按 `q` 返回。按 `/` 搜索，按 `:` 进入命令行，例如输入 `sort new` 切换到最新帖，输入 `conf` 打开设置。
+
+## 检索和图片
+
+**搜索不到旧帖？** 关键词搜索使用论坛返回的结果。点击标签后，插件还会向前翻阅帖子并匹配标签，因此正文里没有标签名的帖子也可能找到。连续多页没有命中时，点击「加载更早的帖子」继续翻查。
+
+**图片加载失败？** 点击失败提示可以重试。插件会尝试同一张图片的其他可用来源。部分图片依赖宿主对图床错误类型标记的兼容处理，建议同时更新 [FduNav Desktop](https://github.com/CPJiNan/FduNav-Desktop/pull/50)。反馈时请说明宿主版本、插件版本、主题、出错位置和错误提示，不要附上登录凭据或包含个人信息的原帖。
 
 ## 从源码构建
 
-插件构建依赖宿主的 SDK、React 与 Vite，因此需要同时准备本仓库与宿主源码，并按锁文件安装依赖。
-
-以下命令在**插件根目录**下使用 PowerShell 执行（示例假定宿主仓库位于同级目录 `..\FduNav-Desktop`）：
+建议使用 Node.js 24。构建需要宿主源码中的 SDK、React 和 Vite。下面的 PowerShell 命令从插件根目录执行，假设两个仓库位于同级目录。
 
 ```powershell
 $env:FDUNAV_HOST = (Resolve-Path ..\FduNav-Desktop).Path
@@ -40,31 +56,28 @@ npm.cmd ci
 npm.cmd run package
 ```
 
-- `npm run build`：生成构建产物 `dist/`。
-- `npm run package`：完成构建并在根目录打包生成 `package.zip`。
-- 直接在浏览器中打开 `dist/index.html` 不会建立与宿主的插件通信连接，需通过宿主加载。
+`npm run build` 生成 `dist/`，`npm run package` 另在根目录生成 `package.zip`。请通过宿主加载安装包，直接打开 `dist/index.html` 无法连接宿主服务。
 
-## 测试与验证
+### 验证
 
 ```powershell
 node --test tests/*.test.mjs
 & "$env:FDUNAV_HOST\node_modules\electron\dist\electron.exe" tests/theme-smoke.cjs
 ```
 
-- **单元测试**：需要支持直接加载 TypeScript 的 Node.js 版本。
-- **Electron 集成测试**：请先完成构建再运行。测试通过模拟论坛响应驱动生产包，自动校验图片解码、四种主题、键盘导航、页面布局、旧帖分页与 CSP 策略，**无需真实账号**。
+先构建再运行 Electron 测试。测试用模拟论坛响应驱动生产包，覆盖四套主题、图片解码和重试、键盘操作、刷新、标签分页与内容安全策略，无需真实账号。
 
-## 目录结构
+### 代码导航
 
-| 路径 | 说明 |
+| 路径 | 内容 |
 | --- | --- |
-| `plugin.json` | 插件标识、版本、页面入口及权限声明 |
-| `src/TreeholePage.tsx`、`src/styles/treehole.css` | 列表、帖子详情、设置界面及主题样式 |
-| `src/treehole-client.ts`、`src/treehole-tag-pages.ts` | 宿主接口适配、图片读取、统计补查与标签分页逻辑 |
-| `resources/` | 随包分发的推荐模型与表情资源 |
-| `tests/` | 数据适配、古籍文字与时刻单元测试，以及 Electron 集成测试 |
+| `plugin.json` | 插件标识、版本、页面入口及权限 |
+| `src/TreeholePage.tsx`、`src/TreeholeContent.tsx` | 列表、楼层、图文解析及图片预览 |
+| `src/styles/`、`src/GujiPrint.tsx`、`src/NewsFold.tsx` | 主题样式、古籍印章和日报折叠 |
+| `src/treehole-client.ts`、`src/treehole-session.ts`、`src/treehole-tag-pages.ts` | 宿主接口、会话缓存和标签分页 |
+| `src/treehole-recommendations.ts`、`src/treehole-buffer.ts`、`src/TreeholeMonitor.tsx` | 推荐排序、候选预取和仪表盘 |
+| `resources/`、`tests/` | 随包资源和自动化测试 |
 
 ## 许可与反馈
 
-- 本项目开源许可详见 [LICENSE](https://github.com/Avenirlogos/FduNav-Plugin-Treehole/blob/main/LICENSE)。
-- 关于宿主程序的安装、账号登录及宿主 API 相关问题，请参阅 [FduNav Desktop 仓库](https://github.com/CPJiNan/FduNav-Desktop)。
+项目许可见 [LICENSE](LICENSE)。插件问题请提交到[本仓库 Issues](https://github.com/Avenirlogos/FduNav-Plugin-Treehole/issues)，宿主安装和账号登录问题请参阅 [FduNav Desktop 仓库](https://github.com/CPJiNan/FduNav-Desktop)。

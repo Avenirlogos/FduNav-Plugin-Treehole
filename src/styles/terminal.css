@@ -1,0 +1,228 @@
+/* Terminal: shell prompt, output records and a single pager status line. */
+.treehole[data-hole-theme="terminal"] {
+    display: flex;
+    flex-direction: column;
+    color-scheme: dark;
+    --term-bg: #0c1010;
+    --term-line: #263332;
+    --term-bright: #69e3a5;
+    --term-amber: #f4c57a;
+    --term-cyan: #74cbe8;
+    --color-text-primary: #dce6e2;
+    --color-text-secondary: #abc1b9;
+    --color-text-muted: #8ea6a0;
+    --color-text-placeholder: var(--color-text-muted);
+    --color-icon: var(--color-text-secondary);
+    --color-bg-surface: #101817;
+    --color-bg-subtle: #162321;
+    --color-bg-hover: #192d27;
+    --color-bg-pressed: #1e3830;
+    --color-border-default: #38554a;
+    --color-border-subtle: var(--term-line);
+    --color-border-control: var(--term-bright);
+    --color-accent: var(--term-bright);
+    --color-info: var(--term-cyan);
+    --color-success: var(--term-bright);
+    --color-warning: var(--term-amber);
+    --color-danger: #ff8c96;
+    --color-danger-subtle: #412328;
+    --cli-pad: max(18px, calc((100% - 1080px) / 2));
+    color: var(--color-text-primary);
+    background: var(--term-bg);
+    font: 14px/1.55 'Cascadia Mono', 'Sarasa Mono SC', 'JetBrains Mono', Consolas, 'Noto Sans Mono CJK SC', 'Microsoft YaHei UI', monospace;
+    font-variant-ligatures: none;
+    font-variant-numeric: tabular-nums;
+    scrollbar-color: #38554a transparent;
+    scrollbar-width: thin;
+
+    & ::selection { background: var(--term-bright); color: var(--term-bg); }
+    &, & * { border-radius: 0; }
+    :is(button, input, select, code) { font-family: inherit; transition: none; }
+    input { caret-color: var(--term-bright); }
+    :focus-visible { outline: 1px solid var(--term-bright); outline-offset: -1px; }
+    .hole-pane { flex: 1; min-height: 0; }
+    .hole-scroll { scrollbar-gutter: auto; scrollbar-width: thin; }
+    .hole-head, .hole-section-bar, .hole-section-form {
+        gap: 5px;
+        padding: 8px var(--cli-pad);
+        border-bottom: 1px solid var(--term-line);
+    }
+    .hole-feed-head { border-bottom: 0; padding-bottom: 0; }
+    .hole-head h1 { min-width: 0; color: var(--term-bright); font-size: 15px; }
+    .hole-brand { flex: 1; gap: 10px; }
+    .hole-brand h1 { display: flex; white-space: nowrap; color: var(--color-text-primary); }
+    .hole-brand h1 span { color: var(--term-bright); overflow: hidden; text-overflow: ellipsis; }
+    .hole-brand h1 b { color: var(--term-cyan); }
+    .hole-search-form {
+        flex: 1;
+        min-width: 90px;
+        max-width: 36ch;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-text-primary);
+    }
+    .hole-search-form:focus-within { box-shadow: none; }
+    .hole-search-form:focus-within input { border-color: var(--term-bright); }
+    .hole-search-submit { width: auto; height: 30px; font: inherit; color: var(--term-amber); }
+    .hole-search-form input { padding: 1px 0; font-size: 14px; outline: none; border-bottom: 1px solid #39554d; }
+    .hole-modes { padding: 0; gap: 2px; background: none; }
+    .hole-head :is(.icon-button, .hole-preference-button, .hole-modes button), .secondary-button, .primary-button {
+        width: auto;
+        height: auto;
+        min-height: 28px;
+        border: 0;
+        box-shadow: none;
+        padding: 3px 7px;
+        color: var(--color-text-secondary);
+        background: none;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    .hole-head .icon-button { color: var(--term-cyan); }
+    .hole-back svg, .hole-section-bar > button svg, .hole-section-remove svg { display: none; }
+    .hole-back::before { content: ':q'; }
+    .hole-section-bar > button::before { content: 'mkdir'; }
+    .hole-section-tab .hole-section-remove::before { content: '×'; }
+    .hole-section-bar > button { width: auto; height: 28px; color: var(--term-cyan); font-size: 13px; }
+    .hole-section-form { gap: 10px; color: var(--term-bright); }
+    .hole-shell-prompt { white-space: nowrap; }
+    .hole-shell-prompt b { color: var(--term-amber); }
+    .hole-section-form input {
+        flex: 1; max-width: 36ch; padding: 3px 0;
+        border: 0; border-bottom: 1px solid #39554d;
+        background: transparent; color: var(--color-text-primary); font: inherit;
+    }
+    .hole-section-form input:focus { outline: none; border-bottom-color: var(--term-bright); }
+    .hole-section-form .primary-button { background: transparent; color: var(--term-bright); }
+    .hole-section-form .primary-button:hover { background: var(--color-bg-hover); }
+    .hole-section-form .icon-button svg { display: none; }
+    .hole-section-form .icon-button::before { content: '[esc]'; color: var(--color-text-muted); }
+    .hole-section-form .icon-button { width: auto; }
+    .hole-sections { gap: 10px; align-items: center; scrollbar-width: none; }
+    .hole-sections::before { content: 'cd'; color: var(--term-amber); }
+    .hole-sections button { border: 0; padding: 3px 5px; color: var(--color-text-secondary); }
+    .hole-sections button:not(.hole-section-remove)::after { content: '/'; }
+    .hole-head button:hover, .hole-sections button:hover, .secondary-button:hover { color: var(--term-bright); background: var(--color-bg-hover); }
+    .hole-modes button[aria-pressed="true"], .hole-preference-button[aria-pressed="true"], .primary-button {
+        color: var(--term-bg);
+        background: var(--term-bright);
+        font-weight: 700;
+        box-shadow: none;
+    }
+    .hole-sections button[aria-pressed="true"] { color: var(--term-bright); background: var(--color-bg-pressed); }
+    .hole-stream, .hole-feed-layout { padding: 0 var(--cli-pad) 20px; max-width: none; }
+    .hole-stream, .hole-feed-items { gap: 0; }
+    .hole-stream > .hole-tags:not(:empty) { padding: 10px 0 0 2ch; }
+    .hole-card {
+        position: relative;
+        gap: 5px;
+        padding: 14px 1ch 14px 2ch;
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--term-line);
+    }
+    .hole-card::before {
+        content: '>';
+        position: absolute;
+        top: 14px;
+        left: 0;
+        color: #53716a;
+        font-weight: 700;
+    }
+    .hole-card:hover { background: #101a18; }
+    .hole-card:focus, .hole-floor-card.is-selected {
+        outline: 0;
+        background: var(--color-bg-subtle);
+        box-shadow: inset 2px 0 var(--term-bright);
+    }
+    .hole-card:is(:hover, :focus, .is-selected)::before { left: 0.5ch; color: var(--term-bright); }
+    .hole-floor-card.is-selected::before { content: '+'; color: var(--term-amber); }
+    .hole-cli-record, .hole-cli-stats { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 1.6ch; }
+    .hole-cli-record { color: var(--color-text-muted); font-size: calc(13px * var(--hole-text-scale)); }
+    .hole-cli-stats, .hole-cli-floor > time { margin-left: auto; }
+    .hole-cli-stats span { white-space: nowrap; color: #809992; }
+    .hole-cli-record b { color: var(--term-amber); }
+    .hole-cli-user { color: var(--term-cyan); overflow-wrap: anywhere; }
+    .hole-cli-user em { font-style: normal; color: var(--term-bright); }
+    .hole-text { font-size: calc(15px * var(--hole-text-scale)); line-height: 1.65; max-width: 52em; }
+    .hole-tags > :is(button, span) {
+        padding: 0;
+        border: none;
+        background: none;
+        color: var(--term-cyan);
+        font-size: calc(13px * var(--hole-tag-scale));
+    }
+    .hole-tags > *::before { content: '@'; }
+    .hole-tags button:is(:hover, .is-interest) { text-decoration: underline; color: var(--term-bright); }
+    .hole-reply, .hole-card blockquote {
+        position: relative;
+        background: none;
+        padding: 0 0 0 3ch;
+        border: 0;
+        margin: 2px 0 0;
+        color: var(--color-text-secondary);
+    }
+    .hole-reply::before, .hole-card blockquote::before { position: absolute; left: 0; content: '└─'; color: #67867d; }
+    .hole-card blockquote::before { content: '│'; }
+    .hole-reply > span:first-child { color: var(--color-text-muted); }
+    .hole-reply strong, .hole-card blockquote strong { color: var(--term-cyan); font-weight: normal; }
+    .hole-reply strong::before, .hole-card blockquote strong::before { content: '@'; }
+    .hole-cli-eof { margin: 8px 0; font-size: 12px; color: var(--color-text-muted); }
+    .hole-terminal-help {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 29px;
+        border-top: 1px solid var(--term-line);
+        background: var(--color-bg-subtle);
+        font-size: 12px;
+        color: var(--color-text-secondary);
+    }
+    .hole-cli-mode { align-self: stretch; display: grid; place-items: center; padding: 2px 12px; color: var(--term-bg); background: var(--term-bright); }
+    .hole-cli-mode[data-mode="pager"] { background: var(--term-cyan); }
+    .hole-cli-path, .hole-terminal-help output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hole-cli-path { color: var(--term-cyan); }
+    .hole-terminal-help output { margin-left: auto; }
+    .hole-cli-cmd-trigger, .hole-cli-cmdline { display: flex; align-items: center; gap: 4px; padding: 0 12px; color: var(--term-bright); }
+    .hole-cli-cmd-trigger { border: 0; background: none; cursor: pointer; font-size: 16px; min-height: 28px; }
+    .hole-cli-cmd-trigger span { width: 8px; height: 15px; background: currentColor; }
+    .hole-cli-cmdline { width: 100%; }
+    .hole-cli-cmdline input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 14px; }
+    .hole-settings, .hole-theme-picker { border: 1px solid var(--color-border-default); box-shadow: none; }
+    .hole-settings > header { padding-bottom: 10px; border-bottom: 1px dashed var(--color-border-default); }
+    .hole-settings h2 { color: var(--term-bright); font-size: 16px; }
+    .hole-theme-card, .hole-theme-picker-item { border-color: transparent; box-shadow: none; background: none; }
+    :is(.hole-theme-card, .hole-theme-picker-item):is(:hover, .is-selected) { background: var(--color-bg-hover); color: var(--term-bright); }
+    .hole-settings input[type="checkbox"] {
+        appearance: none;
+        width: 3ch;
+        height: 1.6em;
+        margin: 0;
+        font: inherit;
+        color: var(--color-text-muted);
+        cursor: pointer;
+    }
+    .hole-settings input[type="checkbox"]::before { content: '[ ]'; white-space: pre; }
+    .hole-settings input[type="checkbox"]:checked::before { content: '[x]'; color: var(--term-bright); }
+    .hole-settings .hole-fieldset { padding: 0; border: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hole-settings legend { margin-bottom: 8px; padding: 0; }
+    .hole-settings .hole-settings-actions { position: sticky; bottom: 0; padding: 8px 0; background: var(--color-bg-surface); }
+    .hole-settings .hole-theme-card { display: flex; gap: 10px; align-items: center; }
+    .hole-settings .hole-theme-swatches { width: 36px; height: 13px; }
+    :is(.hole-zoom-notice, .hole-copy-notice) { border: 1px solid var(--term-bright); background: var(--term-bg); color: var(--term-bright); }
+    @container (max-width: 760px) {
+        .hole-brand { flex-basis: 100%; }
+        .hole-modes { margin: 0 auto 0 0; }
+        .hole-thread-actions { flex-basis: 100%; }
+    }
+    @container (max-width: 550px) {
+        .hole-sections { mask-image: linear-gradient(to left, transparent, black 24px); padding-right: 24px; }
+        .hole-sections > :last-child { margin-right: 24px; }
+        .hole-head, .hole-section-bar, .hole-section-form { padding-inline: 10px; }
+        .hole-head { gap: 2px; align-items: center; }
+        .hole-head :is(.icon-button, .hole-modes button, .hole-preference-button) { padding-inline: 4px; font-size: 12px; }
+        .hole-cli-stats { margin-left: 0; flex-basis: 100%; }
+        .hole-stream, .hole-feed-layout { padding-inline: 8px; }
+    }
+}

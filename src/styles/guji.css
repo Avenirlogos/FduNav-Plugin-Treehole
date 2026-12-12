@@ -1,0 +1,485 @@
+/* Guji: Ming/Qing stitched-book cover, scholar's desk & carved stone seals. */
+.treehole[data-hole-theme="guji"] {
+    --guji-paper: #e6d3aa;
+    --guji-paper-deep: #d4bd8e;
+    --guji-desk: #2d2118;
+    --guji-cover: #2d1e17;
+    --guji-cover-deep: #1e130e;
+    --guji-cover-text: #f1dfb9;
+    --guji-ink: #24170f;
+    --guji-muted: #654e38;
+    --guji-red: #9f221a;
+    --guji-rule: rgb(42 27 15 / 11%);
+    --guji-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.048'/%3E%3C/svg%3E");
+    --guji-silk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M0 7h14M7 0v14' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='0.7'/%3E%3C/svg%3E");
+    --guji-seal-face: var(--guji-face);
+    --color-text-primary: var(--guji-ink);
+    --color-text-secondary: var(--guji-muted);
+    --color-text-muted: #76604a;
+    --color-bg-surface: var(--guji-paper);
+    --color-bg-subtle: var(--guji-paper-deep);
+    --color-bg-hover: rgb(168 38 29 / 8%);
+    --color-bg-pressed: #d7c399;
+    --color-border-default: #8f7453;
+    --color-border-subtle: rgb(120 88 52 / 28%);
+    --color-border-control: var(--guji-red);
+    --color-accent: var(--guji-red);
+    --color-danger: #a8261d;
+    --color-info: #7e4b2a;
+    --color-success: #4a633b;
+    --color-warning: #8f5c1a;
+    color: var(--guji-ink);
+    background: var(--guji-desk);
+    border-radius: 0;
+    writing-mode: vertical-rl;
+    width: 100%;
+    font-family: var(--guji-face);
+    font-feature-settings: 'locl';
+    line-break: strict;
+    font-weight: 600;
+    letter-spacing: 0;
+    font-variant-numeric: normal;
+}
+.treehole[data-hole-theme="guji"] *, .treehole[data-hole-theme="guji"] *::before,
+.treehole[data-hole-theme="guji"] *::after, .treehole[data-hole-theme="guji"] ::placeholder { font-family: var(--guji-face); }
+.treehole[data-hole-theme="guji"] :is(button, input, textarea, select) { font-family: var(--guji-face); letter-spacing: inherit; writing-mode: inherit; }
+.treehole[data-hole-theme="guji"] ::selection { background: rgb(168 38 29 / 20%); color: var(--guji-ink); }
+.treehole[data-hole-theme="guji"] .hole-pane { width: 100%; min-width: 0; overflow: hidden; }
+.treehole[data-hole-theme="guji"] .hole-head {
+    position: relative;
+    flex: none;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 9px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 12px 10px 12px 12px;
+    border: 0;
+    border-block-end: 3px solid var(--guji-cover-deep);
+    box-shadow: inset 6px 0 0 0 rgb(255 255 255 / 4%), -3px 0 10px rgb(20 14 8 / 22%);
+    overflow: hidden auto;
+    color: var(--guji-cover-text);
+    background: var(--guji-silk), linear-gradient(180deg, var(--guji-cover), var(--guji-cover-deep));
+}
+.treehole[data-hole-theme="guji"] .hole-head::after {
+    content: '';
+    position: absolute;
+    top: 14px;
+    left: 2px;
+    width: 5px;
+    height: calc(100% - 28px);
+    background: repeating-linear-gradient(180deg, #efe4c8 0 16px, transparent 16px 46px);
+    opacity: 0.72;
+    pointer-events: none;
+}
+.treehole[data-hole-theme="guji"] .hole-head > * { flex-shrink: 0; }
+.treehole[data-hole-theme="guji"] .hole-brand { width: auto; gap: 9px; }
+.treehole[data-hole-theme="guji"] .hole-brand h1 {
+    white-space: nowrap;
+    padding: 6px 7px;
+    border: 1px solid #d5c197;
+    box-shadow: inset 0 0 0 2px var(--guji-paper), inset 0 0 0 3px var(--guji-red), 0 2px 6px rgb(0 0 0 / 28%);
+    color: var(--guji-ink);
+    background: var(--guji-grain), var(--guji-paper);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+}
+.treehole[data-hole-theme="guji"] .hole-head :is(.hole-tag-actions, .hole-thread-actions) {
+    width: auto; margin: 0; padding: 0; flex: none; flex-wrap: nowrap;
+}
+.treehole[data-hole-theme="guji"] .hole-head .hole-preference-button {
+    flex: none; padding: 7px 4px; margin: 0; white-space: nowrap;
+    border-color: rgb(239 226 196 / 38%);
+    background: rgb(255 248 228 / 10%);
+    color: var(--guji-cover-text);
+}
+.treehole[data-hole-theme="guji"] .hole-head .hole-preference-button:hover {
+    border-color: #efe2c4;
+    background: rgb(255 248 228 / 20%);
+}
+.treehole[data-hole-theme="guji"] .hole-head .hole-preference-button[aria-pressed="true"],
+.treehole[data-hole-theme="guji"] .hole-head .hole-thread-block-button {
+    border-color: #d65548;
+    color: #ffdcd6;
+}
+.treehole[data-hole-theme="guji"] .hole-head .hole-preference-button[aria-pressed="true"] {
+    background: var(--guji-red);
+    border-color: var(--guji-red);
+    color: #fbf2dd;
+}
+.treehole[data-hole-theme="guji"] .hole-head .icon-button {
+    color: var(--guji-cover-text);
+    border: 1px solid transparent;
+}
+.treehole[data-hole-theme="guji"] .hole-head .icon-button:hover {
+    border-color: rgb(239 226 196 / 38%);
+    background: rgb(255 248 228 / 12%);
+}
+.treehole[data-hole-theme="guji"] .hole-search-form {
+    min-width: 0;
+    min-height: 0;
+    height: clamp(95px, 20vh, 160px);
+    box-sizing: border-box;
+    flex: none;
+    padding: 6px 3px;
+    border-radius: 0;
+    border: 1px solid #d2be96;
+    color: var(--guji-ink);
+    background: var(--guji-paper);
+    box-shadow: inset 0 0 0 1px rgb(168 38 29 / 14%);
+}
+.treehole[data-hole-theme="guji"] .hole-search-form:focus-within {
+    border-color: var(--guji-red);
+    box-shadow: inset 0 0 0 1px var(--guji-red);
+}
+.treehole[data-hole-theme="guji"] .hole-search-form input { width: 1.65em; height: 0; min-height: 0; flex: 1; color: var(--guji-ink); }
+.treehole[data-hole-theme="guji"] .hole-modes {
+    margin: 0;
+    border: 1px solid rgb(239 226 196 / 34%);
+    border-radius: 0;
+    padding: 2px;
+    background: rgb(0 0 0 / 24%);
+}
+.treehole[data-hole-theme="guji"] .hole-modes button { padding: 6px 3px; white-space: nowrap; border-radius: 0; color: rgb(243 232 206 / 78%); }
+.treehole[data-hole-theme="guji"] .hole-modes button[aria-pressed="true"] {
+    background: var(--guji-red);
+    color: #fbf2dd;
+    box-shadow: none;
+}
+.treehole[data-hole-theme="guji"] :is(.hole-preference-button, .icon-button, .primary-button, .secondary-button, .hole-theme-card, .hole-theme-picker, .hole-theme-picker-item, .hole-theme-swatches, .hole-settings, .hole-section-form input, .hole-filter-tag, .hole-add-filter-tag input, .hole-blocked-posts, .hole-fieldset, .hole-zoom-notice, .hole-copy-notice) {
+    border-radius: 0;
+}
+.treehole[data-hole-theme="guji"] .primary-button {
+    border: 1.5px solid var(--guji-red);
+    background: var(--guji-red);
+    color: #fbf2dd;
+    padding: 7px 6px;
+}
+.treehole[data-hole-theme="guji"] .secondary-button {
+    border: 1px solid #8c6f4d;
+    background: rgb(252 246 230 / 78%);
+    color: var(--guji-ink);
+    box-shadow: inset 0 0 0 1px rgb(155 44 37 / 16%);
+    padding: 7px 6px;
+}
+.treehole[data-hole-theme="guji"] .secondary-button:hover {
+    border-color: var(--guji-red);
+    background: rgb(255 248 228 / 92%);
+}
+.treehole[data-hole-theme="guji"] input[type="checkbox"] {
+    appearance: none;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    border: 1.5px solid #6b4e32;
+    border-radius: 0;
+    background: rgb(255 250 236 / 86%);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+.treehole[data-hole-theme="guji"] input[type="checkbox"]:checked {
+    border-color: var(--guji-red);
+    background: var(--guji-red);
+}
+.treehole[data-hole-theme="guji"] input[type="checkbox"]:checked::after {
+    content: '';
+    width: 7px;
+    height: 4px;
+    border-left: 2px solid #fbf2dd;
+    border-bottom: 2px solid #fbf2dd;
+    transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
+.treehole[data-hole-theme="guji"] .hole-section-bar, .treehole[data-hole-theme="guji"] .hole-section-form {
+    height: 100%;
+    box-sizing: border-box;
+    padding: 8px 4px;
+    background: var(--guji-grain), var(--guji-paper);
+    border: 0;
+    border-block-end: 1.5px solid rgb(120 88 52 / 42%);
+}
+.treehole[data-hole-theme="guji"] .hole-sections { min-height: 0; gap: 4px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgb(168 38 29 / 45%) transparent; }
+.treehole[data-hole-theme="guji"] .hole-section-tab .hole-section-select { max-height: 15em; }
+.treehole[data-hole-theme="guji"] .hole-section-form { overflow: hidden auto; }
+.treehole[data-hole-theme="guji"] .hole-section-form input { width: 2em; height: min(13em, 32vh); }
+.treehole[data-hole-theme="guji"] .hole-blocked-posts { padding: 10px 6px; border-color: #9d8260; background: rgb(252 246 230 / 60%); }
+.treehole[data-hole-theme="guji"] .hole-theme-picker {
+    position: fixed; inset: auto; margin: 0; width: max-content; max-width: calc(100% - 68px);
+    height: max-content; max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box;
+    display: flex; gap: 4px; flex-direction: column;
+    color: var(--guji-ink);
+    border: 2px solid #2b1d12;
+    box-shadow: inset 0 0 0 2px var(--guji-paper), inset 0 0 0 3px rgb(168 38 29 / 72%), -4px 6px 20px rgb(36 22 10 / 28%);
+}
+.treehole[data-hole-theme="guji"] .hole-theme-picker-item { width: auto; gap: 6px; min-height: 6em; color: var(--guji-ink); }
+.treehole[data-hole-theme="guji"] .hole-theme-picker-item.is-selected {
+    border-color: var(--guji-red);
+    background: rgb(168 38 29 / 8%);
+}
+.treehole[data-hole-theme="guji"] .hole-theme-swatches { width: 16px; height: 34px; border-color: rgb(43 29 18 / 38%); }
+.treehole[data-hole-theme="guji"] .hole-settings-backdrop { align-items: flex-start; justify-content: flex-start; background: rgb(20 14 8 / 42%); }
+.treehole[data-hole-theme="guji"] .hole-settings {
+    width: max-content; max-width: min(850px, 100%); box-sizing: border-box; overflow: auto hidden;
+    scrollbar-width: thin; scrollbar-color: rgb(168 38 29 / 45%) transparent;
+    padding: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+    border-right: 2px solid #2b1d12;
+    background: var(--guji-grain), var(--guji-paper);
+    box-shadow: inset -4px 0 0 var(--guji-paper), inset -5.5px 0 0 rgb(168 38 29 / 75%), 8px 0 24px rgb(36 22 10 / 22%);
+}
+.treehole[data-hole-theme="guji"] .hole-settings > * { flex: none; margin: 0; }
+.treehole[data-hole-theme="guji"] .hole-settings > header {
+    position: sticky;
+    right: -16px;
+    padding: 0 10px;
+    margin-right: -16px;
+    background: var(--guji-paper);
+    border-left: 1px solid var(--guji-rule);
+    z-index: 1;
+}
+.treehole[data-hole-theme="guji"] .hole-settings :is(.hole-field, .hole-fieldset) { display: flex; align-items: flex-start; flex-wrap: wrap; align-content: flex-start; }
+.treehole[data-hole-theme="guji"] .hole-theme-grid { grid-template-columns: repeat(2, max-content); }
+.treehole[data-hole-theme="guji"] .hole-theme-card { border-color: #9d8260; background: rgb(252 246 230 / 62%); }
+.treehole[data-hole-theme="guji"] .hole-theme-card.is-selected { border-color: var(--guji-red); box-shadow: inset 0 0 0 1px var(--guji-red); }
+.treehole[data-hole-theme="guji"] .hole-settings .hole-add-filter-tag input { width: 2em; height: min(12em, 30vh); }
+@container (max-width: 680px) {
+    /* Stack groups down the window while keeping each group a right-to-left leaf. */
+    .treehole[data-hole-theme="guji"] .hole-settings {
+        writing-mode: horizontal-tb;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: start;
+        width: 100%;
+        overflow: hidden auto;
+        gap: 18px 10px;
+    }
+    .treehole[data-hole-theme="guji"] .hole-settings > * {
+        writing-mode: vertical-rl;
+        grid-column: 1;
+        min-width: 0;
+        max-width: 100%;
+        justify-self: end;
+    }
+    .treehole[data-hole-theme="guji"] .hole-settings > header {
+        grid-column: 2;
+        grid-row: 1 / span 8;
+        align-self: start;
+        height: calc(100vh - 34px);
+        top: 0;
+    }
+    .treehole[data-hole-theme="guji"] .hole-settings :is(.hole-switch, .hole-field, .hole-fieldset, .hole-settings-actions) {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        max-height: none;
+        height: max-content;
+        padding: 0;
+        border: 0;
+    }
+    .treehole[data-hole-theme="guji"] .hole-settings .hole-switch { flex-direction: row; }
+    .treehole[data-hole-theme="guji"] .hole-settings .hole-fieldset { flex-flow: row wrap; height: 190px; }
+    .treehole[data-hole-theme="guji"] .hole-settings .hole-field { flex-flow: row wrap; height: auto; max-height: 250px; }
+    .treehole[data-hole-theme="guji"] .hole-filter-tags { max-height: 220px; max-width: 130px; overflow: auto; }
+    .treehole[data-hole-theme="guji"] .hole-settings .hole-settings-actions { flex-direction: row; }
+}
+.treehole[data-hole-theme="guji"] .hole-monitor-panel {
+    width: max-content; max-width: min(490px, 60%); height: 100%; max-height: 100%; margin: 0;
+    overflow: auto; padding: 12px 8px; background: var(--guji-paper); color: var(--guji-ink);
+}
+.treehole[data-hole-theme="guji"] .hole-monitor { display: flex; flex-direction: column; gap: 20px; height: 100%; }
+.treehole[data-hole-theme="guji"] .hole-monitor > header { right: 0; top: auto; }
+.treehole[data-hole-theme="guji"] .hole-monitor-group { flex: none; }
+.treehole[data-hole-theme="guji"] .hole-frequency-track { width: 3px; height: auto; }
+.treehole[data-hole-theme="guji"] .hole-frequency-track i { width: 100% !important; height: var(--coverage); }
+.treehole[data-hole-theme="guji"] .hole-coverage { width: 48px; height: auto; }
+.treehole[data-hole-theme="guji"] .hole-sections button { color: var(--guji-muted); padding: 9px 4px; border-bottom: 0; border-inline-end: 2px solid transparent; }
+.treehole[data-hole-theme="guji"] .hole-sections button[aria-pressed="true"] {
+    border-inline-end-color: var(--guji-red);
+    background: rgb(168 38 29 / 8%);
+    color: var(--guji-red);
+}
+.treehole[data-hole-theme="guji"] .hole-scroll {
+    /* The physical X scrollport hosts vertical book leaves in RTL order. */
+    writing-mode: horizontal-tb;
+    min-width: 0;
+    overflow: auto hidden;
+    direction: rtl;
+    scrollbar-gutter: auto;
+    scrollbar-color: var(--guji-red) var(--guji-desk);
+    scrollbar-width: thin;
+
+    background:
+        radial-gradient(circle at 52% 46%, rgb(245 182 92 / 14%), transparent 62%),
+        radial-gradient(ellipse at 50% 50%, transparent 45%, rgb(10 6 3 / 44%) 100%),
+        var(--guji-desk);
+}
+.treehole[data-hole-theme="guji"] :is(.hole-feed-layout, .hole-stream, .hole-feed-items) {
+    display: flex;
+    align-items: stretch;
+    gap: 11px;
+    width: max-content;
+    min-width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+}
+.treehole[data-hole-theme="guji"] :is(.hole-feed-layout, .hole-stream) { padding: 12px 14px 16px; }
+.treehole[data-hole-theme="guji"] .hole-feed-items { min-width: 0; }
+.treehole[data-hole-theme="guji"] .hole-card {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 18px 16px;
+    border: 1px solid color-mix(in srgb, var(--guji-ink) 45%, transparent);
+    outline: none;
+    border-radius: 0;
+    background: var(--guji-grain), var(--guji-paper);
+    box-shadow: inset 0 0 0 4px var(--guji-paper), inset 0 0 0 5px var(--guji-rule);
+    writing-mode: vertical-rl;
+    direction: ltr;
+    text-align: start;
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.treehole[data-hole-theme="guji"] .hole-preview {
+    width: max-content;
+    min-width: 72px;
+    max-width: none;
+}
+.treehole[data-hole-theme="guji"] .hole-preview > * { flex: 0 0 auto; }
+.treehole[data-hole-theme="guji"] .hole-preview:hover,
+.treehole[data-hole-theme="guji"] .hole-preview:focus-visible {
+    border-color: var(--guji-red);
+    box-shadow: inset 0 0 0 4px var(--guji-paper), inset 0 0 0 5px var(--guji-red);
+}
+.treehole[data-hole-theme="guji"] .hole-floor-card { width: max-content; min-width: min(120px, 70vw); max-width: none; }
+.treehole[data-hole-theme="guji"] .hole-floor-card.is-selectable { border-color: #7e5232; }
+.treehole[data-hole-theme="guji"] .hole-floor-card.is-selectable:hover { border-color: var(--guji-red); }
+.treehole[data-hole-theme="guji"] .hole-floor-card.is-selected {
+    border-color: var(--guji-red);
+    box-shadow: inset 0 0 0 3px #f6e7c5, inset 0 0 0 5px var(--guji-red), -3px 4px 14px rgb(168 38 29 / 24%);
+}
+.treehole[data-hole-theme="guji"] .hole-floor-card > * { flex: none; }
+.treehole[data-hole-theme="guji"] .hole-stream > .hole-tags { writing-mode: vertical-rl; direction: ltr; }
+.treehole[data-hole-theme="guji"] .hole-tags { flex-direction: row; align-items: flex-start; align-content: flex-start; gap: 6px; }
+.treehole[data-hole-theme="guji"] .hole-preview .hole-tags { min-inline-size: 0; }
+.treehole[data-hole-theme="guji"] .hole-tags > span, .treehole[data-hole-theme="guji"] .hole-tags > button {
+    padding: 4px 3px;
+    border: 1.5px solid var(--guji-red);
+    border-radius: 1px;
+    color: var(--guji-red);
+    background: rgb(168 38 29 / 6%);
+    writing-mode: vertical-rl;
+    font-size: calc(12px * var(--hole-tag-scale));
+    line-height: 1.3;
+}
+.treehole[data-hole-theme="guji"] .hole-tags > button.is-interest {
+    background: var(--guji-red);
+    color: #fbf2dd;
+}
+.treehole[data-hole-theme="guji"] .hole-text { font-size: calc(23px * var(--hole-text-scale)); line-height: 1.62; }
+.treehole[data-hole-theme="guji"] .hole-reply > span:last-child,
+.treehole[data-hole-theme="guji"] .hole-card blockquote { font-size: calc(19px * var(--hole-text-scale)); }
+.hole-guji-mark {
+    position: relative; display: inline-block; width: 1em; height: 1em; overflow: hidden;
+    vertical-align: middle; color: transparent; font-style: normal; font-weight: 600; line-height: 1;
+}
+.hole-guji-mark::after { content: ''; position: absolute; inset: 0; background: var(--guji-ink); mask: var(--mark) center / contain no-repeat; pointer-events: none; }
+.treehole[data-hole-theme="guji"] .hole-preview .hole-text {
+    display: block;
+    flex: none;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+.treehole[data-hole-theme="guji"] .hole-inline-image:not(.hole-local-sticker):not(.hole-local-emoji) {
+    max-height: 100%;
+    max-width: min(260px, 60vw);
+    border-radius: 0;
+    border: 1px solid rgb(42 27 15 / 38%);
+    padding: 2px;
+    background: var(--guji-paper-deep);
+    filter: sepia(0.16) contrast(1.02);
+}
+.treehole[data-hole-theme="guji"] :is(.hole-reply, .hole-card blockquote) {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 6px;
+    border: 0;
+    border-inline-start: 1px solid rgb(168 38 29 / 55%);
+    background: transparent;
+    color: var(--guji-muted);
+}
+.treehole[data-hole-theme="guji"] :is(.hole-reply > span:last-child, .hole-card blockquote span) { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.treehole[data-hole-theme="guji"] .hole-meta {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px;
+    white-space: nowrap;
+    color: var(--guji-muted);
+    font-variant-numeric: normal;
+}
+.treehole[data-hole-theme="guji"] .hole-counts svg { display: none; }
+.treehole[data-hole-theme="guji"] .hole-counts > span:first-child::before { content: '閱 '; color: var(--guji-red); }
+.treehole[data-hole-theme="guji"] .hole-counts > span:last-child::before { content: '評 '; color: var(--guji-red); }
+.treehole[data-hole-theme="guji"] .hole-guji-step {
+    color: var(--guji-red);
+    font-size: calc(14px * var(--hole-text-scale));
+}
+.treehole[data-hole-theme="guji"] :is(.hole-card, .hole-card blockquote) > .hole-signature {
+    display: flex;
+    flex-direction: row;
+    align-self: flex-end;
+    align-items: center;
+    gap: 4px;
+    margin-block-start: auto;
+    max-inline-size: 100%;
+}
+.treehole[data-hole-theme="guji"] .hole-signature > span {
+    box-sizing: border-box;
+    display: block;
+    width: calc(36px * var(--hole-text-scale));
+    height: calc(36px * var(--hole-text-scale));
+    writing-mode: horizontal-tb;
+    color: var(--guji-red);
+    mix-blend-mode: multiply;
+}
+.hole-signature > span > svg { display: block; width: 100%; height: 100%; }
+.hole-signature text.hole-seal-glyph {
+    fill: currentColor;
+    text-anchor: middle;
+    font-family: var(--guji-seal-face);
+    font-weight: 900;
+}
+.hole-seal-rim { stroke: currentColor; stroke-width: 2.35; fill: none; stroke-linejoin: round; }
+.hole-seal-inner { stroke: currentColor; stroke-width: 0.55; fill: none; opacity: 0.42; }
+.hole-seal-speck { fill: var(--guji-paper); opacity: 0.72; }
+.hole-owner-seal .hole-seal-rim { fill: currentColor; stroke-width: 1.5; }
+.hole-owner-seal text.hole-seal-glyph { fill: var(--guji-paper); }
+.hole-owner-seal .hole-seal-speck { fill: var(--guji-paper); opacity: 0.46; }
+.treehole[data-hole-theme="guji"] .hole-status { min-width: 36px; writing-mode: vertical-rl; direction: ltr; }
+.treehole[data-hole-theme="guji"] .hole-loading {
+    align-self: center;
+    min-width: 0;
+    margin: 0;
+    writing-mode: vertical-rl;
+    direction: ltr;
+    text-orientation: upright;
+    white-space: nowrap;
+    font-size: calc(28px * var(--hole-text-scale));
+    color: var(--guji-ink);
+}
+.treehole[data-hole-theme="guji"] :is(.hole-zoom-notice, .hole-copy-notice) {
+    border: 1.5px solid var(--guji-red);
+    background: rgb(36 25 17 / 90%);
+    color: #f8efd9;
+    box-shadow: 0 6px 18px rgb(24 14 6 / 32%);
+}
+.treehole[data-hole-theme="guji"] .hole-lightbox { background: rgb(26 18 11 / 88%); }
+.treehole[data-hole-theme="guji"] .hole-lightbox img { padding: 8px; background: var(--guji-paper); border: 2px solid #2b1d12; }

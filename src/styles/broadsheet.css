@@ -1,0 +1,151 @@
+/* Shared page grid for the newspaper feed, tag results and thread. */
+.treehole[data-hole-theme="broadsheet"] {
+    --paper: light-dark(#faf9f5, #201f1d);
+    --ink: light-dark(#23221f, #eeeae2);
+    --muted: light-dark(#625f58, #b4afa4);
+    --red: light-dark(#a62c22, #ff9387);
+    --rule: color-mix(in srgb, var(--ink) 23%, transparent);
+    --color-text-primary: var(--ink);
+    --color-text-secondary: var(--muted);
+    --color-text-muted: var(--muted);
+    --color-bg-surface: var(--paper);
+    --color-bg-subtle: color-mix(in srgb, var(--ink) 4%, var(--paper));
+    --color-bg-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+    --color-border-default: var(--rule);
+    --color-border-subtle: var(--rule);
+    --color-border-control: var(--ink);
+    --color-accent: var(--red);
+    --color-danger: var(--red);
+    --color-icon: var(--muted);
+    color: var(--ink);
+    background: var(--paper);
+    font-family: 'Source Han Serif SC', 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+    &, & * { border-radius: 0; }
+    & ::selection { background: color-mix(in srgb, var(--red) 18%, transparent); }
+    input[type="checkbox"] { accent-color: var(--red); }
+    .primary-button { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .hole-head { padding-block: 12px; border-bottom: 1px solid var(--rule); }
+    .hole-brand h1 { font: 800 30px/1.3 'STXingkai', '华文行楷', 'STKaiti', 'KaiTi', serif; white-space: nowrap; }
+    .hole-search-form { background: none; border: 0; border-bottom: 1px solid var(--rule); }
+    .hole-search-form:focus-within { box-shadow: none; border-color: var(--red); }
+    .hole-section-bar { border-bottom-color: var(--rule); }
+    .hole-sections { gap: 16px; scrollbar-width: none; }
+    .hole-sections button[aria-pressed="true"] { color: var(--red); }
+    .hole-modes { gap: 0; padding: 0; background: none; }
+    .hole-modes button[aria-pressed="true"], .hole-column-toggle[aria-pressed="true"] {
+        color: var(--paper);
+        background: var(--ink);
+        border-color: var(--ink);
+        box-shadow: none;
+    }
+    .hole-feed-layout, .hole-stream { padding: 0 6px 30px; max-width: 1160px; }
+    .hole-feed-items, .hole-stream { display: flex; flex-flow: row wrap; align-items: stretch; gap: 0; }
+    .hole-stream > .hole-tags:not(:empty) { flex: 1 0 100%; padding: 12px 18px 0; }
+    .hole-status, [data-news-tier="lead"], [data-news-span="opening"] { flex: 1 0 100%; }
+    [data-news-tier="feature"], [data-news-span="wide"] { flex: 2 1 46%; }
+    [data-news-tier="standard"], [data-news-span="short"] { flex: 1 1 31%; }
+    [data-news-tier="brief"] { flex: 1 1 24%; }
+    .hole-card {
+        container: story / inline-size;
+        width: auto;
+        min-width: min(245px, 100%);
+        grid-template-rows: auto 1fr auto;
+        gap: 8px;
+        padding: 16px 18px 13px;
+        background: none;
+        border: none;
+        border-bottom: 1px solid var(--rule);
+        box-shadow: 1px 0 var(--rule);
+        content-visibility: visible;
+    }
+    .hole-card:is([data-news-tier="lead"], [data-news-span="opening"]) { padding-block: 18px; }
+    .hole-preview:hover, .hole-floor-card.is-selectable:hover { background: var(--color-bg-hover); }
+    .hole-floor-card.is-selected, .hole-card:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+    .hole-preview .hole-text, .hole-reply > span:last-child, .hole-card blockquote span {
+        display: block;
+        -webkit-line-clamp: unset;
+        overflow: visible;
+    }
+    .hole-text { line-height: 1.7; text-align: justify; }
+    [data-news-tier="lead"] .hole-text, [data-news-span="opening"] .hole-text { font-weight: 600; }
+    [data-news-span="opening"] { --hole-news-size: 19px; }
+    &[data-broadsheet-cols="single"] {
+        .hole-stream, .hole-feed-layout { max-width: 810px; }
+        .hole-card[data-news-tier], .hole-card[data-news-span] { flex-basis: 100% !important; box-shadow: none; }
+    }
+    &[data-broadsheet-cols="multi"] [data-news-long] .hole-text:not(:has(.hole-news-gallery)) {
+        columns: 2 19em;
+        column-gap: 32px;
+        column-rule: 1px solid var(--rule);
+    }
+    .hole-news-fold { min-width: 0; grid-row: 2; align-self: center; }
+    .hole-card:has([data-copy-size="long"]):not([data-news-tier="lead"], [data-news-span="opening"]) { flex-grow: 4; flex-basis: 58%; }
+    .hole-card:has([data-copy-size="short"]):not([data-news-tier="lead"], [data-news-span="opening"]) { flex: 1 1 25%; }
+    .hole-card .hole-text { font-size: calc(var(--news-fit, var(--hole-news-size, 17px)) * var(--hole-text-scale)); }
+    .hole-text:has([data-copy-size="short"]) {
+        --news-fit: clamp(26px, calc(var(--hole-news-size, 17px) + 13px), 36px);
+        line-height: 1.35;
+        text-align: start;
+        text-wrap: balance;
+    }
+    .hole-text:has([data-copy-size="medium"]) { --news-fit: calc(var(--hole-news-size, 17px) + 4px); }
+    .hole-text:has([data-copy-size="long"]) { --news-fit: clamp(15px, calc(var(--hole-news-size, 17px) - 3px), 17px); }
+    @container story (min-width: 520px) {
+        .hole-text:has([data-copy-size="short"]) { --news-fit: calc(var(--hole-news-size, 17px) + 20px); }
+    }
+    .hole-card:has([data-copy-size="short"]) .hole-news-copy { gap: 16px; }
+    .hole-news-viewport[data-open="false"] .hole-reply > span:last-child { display: -webkit-box; -webkit-line-clamp: 3; overflow: hidden; }
+    .hole-news-viewport[data-open="false"] { max-height: min(15rem, 42vh); overflow: hidden; }
+    .hole-news-copy { display: grid; gap: 10px; min-width: 0; }
+    .hole-news-expand {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        border: 0;
+        margin-top: 6px;
+        padding: 3px 0;
+        background: none;
+        color: var(--red);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .hole-news-expand:hover { text-decoration: underline; }
+    .hole-news-expand svg { width: 13px; height: 13px; transform: rotate(90deg); }
+    .hole-news-expand[aria-expanded="true"] svg { transform: rotate(-90deg); }
+    .hole-rich-editorial { display: flow-root; }
+    .hole-news-gallery { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hole-news-figure { flex: 0 1 auto; max-width: 100%; min-width: 0; align-content: center; }
+    .hole-news-figure:not(:only-child) { max-width: calc(50% - 3px); }
+    [data-copy-size="photo"] .hole-news-figure { flex: 1 1 120px; }
+    [data-copy-size="photo"] .hole-news-figure img.hole-inline-image { width: 100%; height: auto; max-height: min(28vh, 210px); }
+    .hole-news-figure .hole-inline-image {
+        display: block;
+        margin: 0;
+        max-width: 100%;
+        max-height: min(32vh, 240px);
+        object-fit: contain;
+        zoom: 1;
+        background: transparent;
+    }
+    .hole-preview .hole-news-figure .hole-inline-image { max-height: 150px; }
+    [data-has-copy="true"] .hole-news-gallery { margin-bottom: 8px; }
+    @container story (min-width: 410px) {
+        [data-has-copy="true"] .hole-news-gallery { float: right; max-width: min(38%, 380px); margin: 3px 0 8px 20px; }
+        .hole-preview [data-has-copy="true"] .hole-news-gallery { width: min(38%, 295px); }
+        .hole-preview [data-has-copy="true"] .hole-news-figure { flex: 1 1 100px; }
+        .hole-preview [data-has-copy="true"] .hole-news-figure .hole-inline-image { width: 100%; max-height: 135px; }
+    }
+    .hole-tags > button + button { margin-left: 6px; }
+    .hole-tags > :is(button, span) { padding: 0; border: none; color: var(--red); background: none; font-weight: bold; }
+    .hole-tags button:is(:hover, .is-interest) > span { text-decoration: underline; text-underline-offset: 3px; }
+    .hole-author, .hole-reply strong, .hole-card blockquote strong { color: var(--ink); border: none; padding: 0; }
+    .hole-author small { background: var(--red); color: var(--paper); }
+    .hole-meta { justify-content: flex-start; gap: 12px; color: var(--muted); font: 12px/1.5 Georgia, 'SimSun', serif; }
+    .hole-counts { margin-left: auto; }
+    .hole-counts svg { width: 13px; height: 13px; }
+    .hole-reply, .hole-card blockquote { border-left: 2px solid var(--rule); background: transparent; }
+    @container (max-width: 650px) {
+        .hole-card { flex-basis: 100% !important; padding-inline: 10px; box-shadow: none; }
+    }
+}

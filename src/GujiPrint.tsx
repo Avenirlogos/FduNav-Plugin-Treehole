@@ -83,11 +83,33 @@ function layoutSealGlyphs(chars: string[]): SealGlyph[] {
 
 const stoneRimPath = 'M3.6 3.2 14.5 2.7 15.8 3.5 17 2.8 29.5 2.7 31 3.4 32.4 2.8 40.5 3.4 41.2 12.2 40.4 13.6 41.3 15 41.2 28.5 40.5 29.8 41.2 31.2 40.6 40.7 28 41.2 26.8 40.4 25.4 41.2 12.5 41.1 11.2 40.5 9.8 41.2 3.3 40.6 2.8 27.5 3.6 26.2 2.8 24.8 2.9 12.8 3.5 11.5 2.9 10.2Z'
 
+// Fit the actual ink bounds to the stone: one full-height initial and balanced rows to its right.
+function LatinSeal({label}: {label: string}) {
+    const chars = [...label.trim()]
+    const rest = chars.slice(1).join('')
+    const rows = Math.ceil(Math.sqrt(rest.length * 1.5))
+    const initial = rest.length ? Math.max(10, 19 - rows) : 30
+    const lines = [chars[0], ...Array.from({length: rows}, (_, i) =>
+        rest.slice(Math.round(i * rest.length / rows), Math.round((i + 1) * rest.length / rows)))]
+    return lines.map((line, i) => {
+        measure ??= document.createElement('canvas').getContext('2d')
+        if (!measure) return null
+        measure.font = '900 100px ' + gujiFace
+        const m = measure.measureText(line)
+        const width = i ? 28 - initial : initial
+        const height = i ? 31 / rows - 1 : 30
+        const x = i ? 9 + initial : 7
+        const y = i ? 7 + (i - 1) * 31 / rows : 7
+        const sx = width / Math.max(1, m.actualBoundingBoxLeft + m.actualBoundingBoxRight)
+        const sy = height / Math.max(1, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)
+        return <text className="hole-seal-glyph" key={i} fontSize="100" style={{textAnchor: 'start'}}
+            transform={`translate(${x} ${y}) scale(${sx} ${sy}) translate(${m.actualBoundingBoxLeft} ${m.actualBoundingBoxAscent})`}>{line}</text>
+    })
+}
+
 export function GujiSeal({label, owner = false}: {label: string; owner?: boolean}) {
     const latin = /^[\x20-\x7e]+$/.test(label)
     const chars = Array.from(label)
-    const n = Math.ceil(Math.sqrt(chars.length))
-    const lines = Array.from({length: Math.ceil(chars.length / n)}, (_, i) => chars.slice(i * n, (i + 1) * n).join(''))
     const glyphs = latin ? [] : layoutSealGlyphs(chars)
     const angle = owner ? 1.15 : -1.25
     return <span className={owner ? 'hole-owner-seal' : 'hole-name-seal'} title={label} aria-label={label}>
@@ -95,8 +117,7 @@ export function GujiSeal({label, owner = false}: {label: string; owner?: boolean
             <g transform={`rotate(${angle} 22 22)`}>
                 <path className="hole-seal-rim" d={stoneRimPath}/>
                 {!owner && <rect className="hole-seal-inner" x="5.4" y="5.4" width="33.2" height="33.2" rx="1"/>}
-                {latin ? lines.map((line, i) => <text key={i} className="hole-seal-glyph" x="22" y={8.5 + (i + 0.5) * 27 / lines.length}
-                    dominantBaseline="central" fontSize={Math.min(13.5, 25 / Math.max(lines.length, line.length * 0.52))}>{line}</text>)
+                {latin && label.trim() ? <LatinSeal label={label}/>
                     : glyphs.map((glyph, i) => {
                         const scaleTransform = glyph.sx && glyph.sy
                             ? `translate(${glyph.x} ${glyph.y}) scale(${glyph.sx} ${glyph.sy}) translate(${-glyph.x} ${-glyph.y})`
