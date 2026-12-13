@@ -2,10 +2,10 @@
   "apiVersion": 1,
   "id": "com.github.avenirlogos.treehole",
   "name": "树洞推荐",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "根据标签偏好和阅读记录，在本机推荐树洞帖子。支持关键词搜索、标签翻页、自定义专区，以及默认、古籍、日报、终端四种阅读主题。",
   "permissions": ["accounts", "research"],
   "hostPermissions": ["https://*.fduhole.com"],
   "accessPermissions": ["net", "campus-forum"],
-  "pages": [{"id": "feed", "title": "树洞", "entry": "index.html", "icon": "eye"}]
+  "pages": [{"id": "feed", "title": "树洞", "entry": "index.html", "icon": "cup"}]
 }

@@ -1,6 +1,6 @@
 {
   "name": "fdunav-plugin-treehole",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": false,
   "type": "module",
   "description": "FduNav Desktop 树洞插件：本地推荐、关键词搜索、标签翻页和四种阅读主题。",
